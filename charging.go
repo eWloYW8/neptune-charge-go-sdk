@@ -1,0 +1,268 @@
+package neptune
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+)
+
+var errMissingEmployeeID = errors.New("neptune: server did not return an employee id")
+
+func formatInt(v int64) string { return fmt.Sprintf("%d", v) }
+
+// DeviceQuery identifies a charging pile by devaddress.
+type DeviceQuery struct {
+	DevAddress string
+	// Type selects an extended device view; the socket selector uses 1.
+	Type int
+	// Number selects a port number view; unused by the H5 client.
+	Number string
+}
+
+// GetDeviceInfo returns the device description for a charging pile.
+func (c *Client) GetDeviceInfo(ctx context.Context, q DeviceQuery) (*Result[DeviceInfo], error) {
+	cr := c.credentials()
+	p := params{
+		"areaId":     formatInt(cr.AreaID),
+		"devaddress": q.DevAddress,
+	}
+	if q.Type > 0 {
+		p.set("type", formatInt(int64(q.Type)))
+	}
+	if q.Number != "" {
+		p.set("number", q.Number)
+	}
+	return call[DeviceInfo](ctx, c, "/wxn/getDeviceInfo", p)
+}
+
+// GetDeviceInfoByNumber resolves a device using its numeric code.
+func (c *Client) GetDeviceInfoByNumber(ctx context.Context, number string) (*Result[DeviceInfo], error) {
+	return c.GetDeviceInfo(ctx, DeviceQuery{DevAddress: number})
+}
+
+// GetCarPrice returns the time-of-use electricity price for a car pile.
+func (c *Client) GetCarPrice(ctx context.Context, deviceNo string) (*Result[CarPrice], error) {
+	cr := c.credentials()
+	return call[CarPrice](ctx, c, "/wxn/car/price", params{
+		"deviceNo": deviceNo,
+		"areaId":   formatInt(cr.AreaID),
+	})
+}
+
+// CarStartRequest starts a new-energy car charging session.
+type CarStartRequest struct {
+	DeviceNo string
+	PortNo   string
+	PayType  int
+	// UserID selects an electronic card for card payment; leave empty for
+	// balance payment.
+	UserID string
+}
+
+// StartCarCharging begins a car charging session and returns the serial number
+// to poll with CarStartResult.
+func (c *Client) StartCarCharging(ctx context.Context, req CarStartRequest) (*Result[string], error) {
+	cr := c.credentials()
+	return call[string](ctx, c, "/wxn/car/start", params{
+		"deviceNo":   req.DeviceNo,
+		"portNo":     req.PortNo,
+		"employeeId": formatInt(cr.EmployeeID),
+		"areaId":     formatInt(cr.AreaID),
+		"payType":    formatInt(int64(req.PayType)),
+		"userId":     req.UserID,
+	})
+}
+
+// CarStartResult polls whether the car charging session has started.
+func (c *Client) CarStartResult(ctx context.Context, chargeSerialNo string) (*Result[json.RawMessage], error) {
+	cr := c.credentials()
+	return call[json.RawMessage](ctx, c, "/wxn/car/start_result", params{
+		"employeeId":     formatInt(cr.EmployeeID),
+		"areaId":         formatInt(cr.AreaID),
+		"chargeSerialNo": chargeSerialNo,
+	})
+}
+
+// GetCarBill returns the final bill for a car charging session.
+func (c *Client) GetCarBill(ctx context.Context, chargeSerialNo string) (*Result[CarBill], error) {
+	cr := c.credentials()
+	return call[CarBill](ctx, c, "/wxn/car/bill", params{
+		"areaId":         formatInt(cr.AreaID),
+		"employeeId":     formatInt(cr.EmployeeID),
+		"chargeSerialNo": chargeSerialNo,
+	})
+}
+
+// GetCarPowerBilling returns the live car charging snapshot.
+func (c *Client) GetCarPowerBilling(ctx context.Context, chargeSerialNo string) (*Result[CarChargingInfo], error) {
+	cr := c.credentials()
+	return call[CarChargingInfo](ctx, c, "/wxn/car/power_billing", params{
+		"areaId":         formatInt(cr.AreaID),
+		"employeeId":     formatInt(cr.EmployeeID),
+		"chargeSerialNo": chargeSerialNo,
+	})
+}
+
+// StopCarCharging stops a car charging session.
+func (c *Client) StopCarCharging(ctx context.Context, deviceNo, portNo, chargeSerialNo string) (*Result[json.RawMessage], error) {
+	return call[json.RawMessage](ctx, c, "/wxn/car/carstop", params{
+		"deviceNo":       deviceNo,
+		"portNo":         portNo,
+		"chargeSerialNo": chargeSerialNo,
+	})
+}
+
+// IsCharging reports the active charging sessions of the account. payType 2
+// restricts the query to electronic-card sessions.
+func (c *Client) IsCharging(ctx context.Context, payType int) (*Result[json.RawMessage], error) {
+	cr := c.credentials()
+	p := params{
+		"areaId": formatInt(cr.AreaID),
+		"openId": cr.OpenID,
+	}
+	if payType > 0 {
+		p.set("payType", formatInt(int64(payType)))
+	}
+	return call[json.RawMessage](ctx, c, "/wxn/isChargeing", p)
+}
+
+// BeginChargeRequest is the payload sent to /wxn/beginCharge. The web client
+// builds it while navigating from the payment page.
+type BeginChargeRequest struct {
+	DevAddress    string
+	Port          string
+	Money         float64
+	AreaID        *int64
+	OpenID        string
+	BeforeMoney   float64
+	DevTypeID     int
+	FullStop      int
+	PayType       int
+	SafeOpen      int
+	SafeCharge    float64
+	EdtType       int
+	UserID        string
+	Efee          *float64
+	ECharge       *float64
+	ServiceCharge *float64
+	Yuan7         *float64
+	YuanMoney     *float64
+	YuanTime      *int
+	// MsgFlag is echoed back from the first beginCharge response during polling.
+	MsgFlag string
+}
+
+// BeginCharge opens a socket and starts a charging session. The web client
+// retries this call every POWERON seconds while the response msgflag is
+// non-empty, so callers may pass MsgFlag on retries.
+func (c *Client) BeginCharge(ctx context.Context, req BeginChargeRequest) (*Result[string], error) {
+	cr := c.credentials()
+	p := params{
+		"devaddress":  req.DevAddress,
+		"port":        req.Port,
+		"money":       trimFloat(req.Money),
+		"areaId":      formatInt(cr.AreaID),
+		"openId":      firstNonEmpty(req.OpenID, cr.OpenID),
+		"beforemoney": trimFloat(req.BeforeMoney),
+		"devtypeid":   formatInt(int64(req.DevTypeID)),
+		"fullStop":    formatInt(int64(req.FullStop)),
+		"payType":     formatInt(int64(req.PayType)),
+		"safeOpen":    formatInt(int64(req.SafeOpen)),
+		"safeCharge":  trimFloat(req.SafeCharge),
+		"edtType":     formatInt(int64(req.EdtType)),
+	}
+	if req.UserID != "" {
+		p.set("userId", req.UserID)
+	}
+	if req.Efee != nil {
+		p.setFloat("efee", *req.Efee)
+	}
+	if req.ECharge != nil {
+		p.setFloat("eCharge", *req.ECharge)
+	}
+	if req.ServiceCharge != nil {
+		p.setFloat("serviceCharge", *req.ServiceCharge)
+	}
+	if req.Yuan7 != nil {
+		p.setFloat("yuan7", *req.Yuan7)
+	}
+	if req.YuanMoney != nil {
+		p.setFloat("yuannMoney", *req.YuanMoney)
+	}
+	if req.YuanTime != nil {
+		p.setInt("yuannTime", int64(*req.YuanTime))
+	}
+	if req.MsgFlag != "" {
+		p.set("msgflag", req.MsgFlag)
+	}
+	if req.AreaID != nil {
+		p.setInt("areaId", *req.AreaID)
+	}
+	return call[string](ctx, c, "/wxn/beginCharge", p)
+}
+
+// OffChargeRequest stops a charging session from the charging screen.
+type OffChargeRequest struct {
+	DevAddress  string
+	Port        string
+	OpenID      string
+	BeforeMoney int64
+	EdtType     int
+	Count       int
+}
+
+// OffCharge stops the current charging session. BeforeMoney is the wallet
+// balance in cents.
+func (c *Client) OffCharge(ctx context.Context, req OffChargeRequest) (*Result[json.RawMessage], error) {
+	cr := c.credentials()
+	return call[json.RawMessage](ctx, c, "/wxn/offCharge", params{
+		"devaddress":  req.DevAddress,
+		"port":        req.Port,
+		"openId":      firstNonEmpty(req.OpenID, cr.OpenID),
+		"employeeid":  formatInt(cr.EmployeeID),
+		"beforemoney": formatInt(req.BeforeMoney),
+		"edtType":     formatInt(int64(req.EdtType)),
+		"count":       formatInt(int64(req.Count)),
+	})
+}
+
+// SelectBill returns the bill for a socket between begindt and now.
+func (c *Client) SelectBill(ctx context.Context, devAddress, devPort string, beginDate int64) (*Result[BillInfo], error) {
+	return call[BillInfo](ctx, c, "/wxn/selectBill", params{
+		"devaddress": devAddress,
+		"devport":    devPort,
+		"begindt":    formatInt(beginDate),
+	})
+}
+
+// SelectTewLog returns the per-slot power log for a socket.
+func (c *Client) SelectTewLog(ctx context.Context, devAddress, devPort string, beginDate int64, dealMark int) (*Result[[]PowerLog], error) {
+	return call[[]PowerLog](ctx, c, "/wxn/selectTewlog", params{
+		"devaddress": devAddress,
+		"devport":    devPort,
+		"begindt":    formatInt(beginDate),
+		"dealmark":   formatInt(int64(dealMark)),
+	})
+}
+
+// GetDoorOpenPasswords returns the cabinet door password for a charging order.
+func (c *Client) GetDoorOpenPasswords(ctx context.Context, devAddress, devPort string, beginDate int64) (*Result[json.RawMessage], error) {
+	cr := c.credentials()
+	return call[json.RawMessage](ctx, c, "/wxn/getDoorOpenPd", params{
+		"areaid":     formatInt(cr.AreaID),
+		"employeeid": formatInt(cr.EmployeeID),
+		"devaddress": devAddress,
+		"devPort":    devPort,
+		"beginDt":    formatInt(beginDate),
+	})
+}
+
+func firstNonEmpty(values ...string) string {
+	for _, v := range values {
+		if v != "" {
+			return v
+		}
+	}
+	return ""
+}
