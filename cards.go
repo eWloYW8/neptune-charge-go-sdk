@@ -108,3 +108,49 @@ func (c *Client) LoginWithSMS(ctx context.Context, req SMSLoginRequest) (*WriteR
 		"flag":     formatInt(int64(req.Flag)),
 	})
 }
+
+// CardKind enumerates the electronic card flavours by SerialNumber.
+type CardKind int
+
+const (
+	// CardTime is a time-based card (serial 5), balance in cents.
+	CardTime CardKind = 5
+	// CardMonthly is a monthly card (serial 6), priced per month.
+	CardMonthly CardKind = 6
+	// CardMeter is a metered card (serial 7), balance in cents.
+	CardMeter CardKind = 7
+	// CardCount is a counting card (serial 8), balance in yuan.
+	CardCount CardKind = 8
+)
+
+// Kind returns the card flavour.
+func (e Ecuser) Kind() CardKind { return CardKind(e.SerialNumber) }
+
+// BalanceYuan converts the card balance to yuan using the unit rules the web
+// client applies: metered and time cards store cents, counting cards store
+// yuan.
+func (e Ecuser) BalanceYuan() float64 {
+	switch e.Kind() {
+	case CardCount:
+		return e.Balance
+	default:
+		return e.Balance / 100
+	}
+}
+
+// DiscountedBalanceYuan applies the card discount, mirroring the purchase
+// screen.
+func (e Ecuser) DiscountedBalanceYuan() float64 {
+	if e.Discount == 0 || e.Discount == 100 {
+		return e.BalanceYuan()
+	}
+	return e.BalanceYuan() * e.Discount / 100
+}
+
+// PriceYuan returns the purchase or renewal price in yuan.
+func (e Ecuser) PriceYuan() float64 {
+	if e.Kind() == CardMonthly {
+		return e.MothRent
+	}
+	return e.CarFee
+}
