@@ -31,6 +31,7 @@ func (a *app) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/devices/ports", a.withSession(a.handleDevicePorts))
 	mux.HandleFunc("GET /api/devices/info", a.withSession(a.handleDeviceInfo))
 	mux.HandleFunc("GET /api/devices/service-tel", a.withSession(a.handleServiceTel))
+	mux.HandleFunc("GET /api/devices/card-czj", a.withSession(a.handleCZJCard))
 
 	mux.HandleFunc("GET /api/charging/status", a.withSession(a.handleChargingStatus))
 	mux.HandleFunc("GET /api/charging/checks", a.withSession(a.handleChargingChecks))

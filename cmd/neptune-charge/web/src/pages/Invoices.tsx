@@ -35,6 +35,7 @@ export function Invoices() {
 
 function History() {
   const [year, setYear] = useState<string>(currentYear())
+  const [detail, setDetail] = useState<InvoiceLog | null>(null)
   const { toast } = useApp()
   const list = useApi<Result<InvoiceLog[]>>(`/api/invoices?year=${year}`)
 
@@ -68,7 +69,7 @@ function History() {
         {list.loading && <Loading />}
         {!list.loading && (list.data?.data ?? []).length === 0 && <Empty>暂无开票记录</Empty>}
         {(list.data?.data ?? []).map((inv) => (
-          <div key={inv.invoiceid} className="list-item">
+          <div key={inv.invoiceid} className="list-item" style={{ cursor: 'pointer' }} onClick={() => setDetail(inv)}>
             <div className="grow">
               <div style={{ fontWeight: 600 }}>{inv.titleName || '发票'}</div>
               <div className="small muted">
@@ -77,14 +78,49 @@ function History() {
             </div>
             <div className="stack" style={{ alignItems: 'flex-end' }}>
               <span className="mono">¥{money(Number(inv.invoiceAmount))}</span>
-              <button className="btn sm" onClick={() => resend(inv.invoiceid)}>
+              <button
+                className="btn sm"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  resend(inv.invoiceid)
+                }}
+              >
                 重发邮件
               </button>
             </div>
           </div>
         ))}
       </div>
+      {detail && (
+        <section className="card">
+          <div className="row between">
+            <div className="card-title" style={{ margin: 0 }}>发票明细</div>
+            <button className="btn sm" onClick={() => setDetail(null)}>关闭</button>
+          </div>
+          <InvoiceLines invoiceId={detail.invoiceid} />
+        </section>
+      )}
     </section>
+  )
+}
+
+function InvoiceLines({ invoiceId }: { invoiceId: number }) {
+  const lines = useApi<Result<InvoiceDetail[]>>(`/api/invoices/details?invoiceId=${invoiceId}`)
+  if (lines.loading) return <Loading />
+  const rows = lines.data?.data ?? []
+  if (rows.length === 0) return <Empty>暂无明细</Empty>
+  return (
+    <div className="list">
+      {rows.map((l, i) => (
+        <div key={`${l.rechargeId}-${i}`} className="list-item">
+          <div className="grow">
+            <div>{l.rechargeId || '订单'}</div>
+            <div className="small muted">类型 {l.payType} · 渠道 {l.rechargeway}</div>
+          </div>
+          <span className="mono">¥{money(Number(l.amount))}</span>
+        </div>
+      ))}
+    </div>
   )
 }
 

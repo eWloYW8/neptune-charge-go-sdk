@@ -48,7 +48,7 @@ export function Wallet() {
         toast(res.msg || '下单失败', 'error')
         return
       }
-      toast('已创建充值订单，请在微信内完成支付')
+      toast('充值订单已创建；微信支付需在微信内置浏览器中完成', 'info')
       await refreshSnapshot()
       pays.reload()
     } catch (err) {

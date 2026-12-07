@@ -67,6 +67,10 @@ export function CarCharging() {
   }, [cards.data, cardId])
 
   const start = async () => {
+    if (payType === 3) {
+      toast('微信支付需在微信内置浏览器中打开本应用完成', 'error')
+      return
+    }
     setBusy(true)
     try {
       const res = await api.post<{ success: boolean; msg: string; data: string }>('/api/car/start', {

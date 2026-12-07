@@ -111,6 +111,10 @@ export function Charge() {
 
   const start = async () => {
     if (!device || !port) return
+    if (payType === 3) {
+      toast('微信支付需在微信内置浏览器中打开本应用完成', 'error')
+      return
+    }
     setBusy(true)
     try {
       const res = await api.post<{ success: boolean; msg: string; handle: string }>('/api/charging/start', {

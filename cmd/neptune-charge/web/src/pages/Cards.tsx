@@ -141,6 +141,7 @@ export function Cards() {
       )}
 
       <PhysicalCardCard />
+      <CZJReader />
 
       {buying && (
         <Modal
@@ -254,6 +255,51 @@ function PhysicalCardCard() {
         >
           实体卡充值
         </button>
+      )}
+    </section>
+  )
+}
+
+export function CZJReader() {
+  const { toast } = useApp()
+  const [address, setAddress] = useState('')
+  const [result, setResult] = useState<{ success: boolean; msg: string; cardNo: string; balance: number; decoded: boolean; raw: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const read = async () => {
+    if (!address.trim()) return
+    setBusy(true)
+    try {
+      const res = await api.get<typeof result>(`/api/devices/card-czj?devAddress=${encodeURIComponent(address.trim())}`)
+      setResult(res)
+      if (!res?.success) toast(res?.msg || '读卡失败', 'error')
+    } catch (err) {
+      toast(err instanceof Error ? err.message : '读卡失败', 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="card">
+      <div className="card-title">充值机读卡</div>
+      <div className="row">
+        <input className="input mono" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="充值机设备号" />
+        <button className="btn primary" disabled={busy} onClick={read}>
+          {busy ? '读卡中' : '读卡'}
+        </button>
+      </div>
+      {result && (
+        <dl className="kv" style={{ marginTop: 12 }}>
+          <dt>卡号</dt>
+          <dd className="mono">{result.decoded ? result.cardNo : result.raw || '--'}</dd>
+          {result.decoded && (
+            <>
+              <dt>余额</dt>
+              <dd className="mono">¥{money(result.balance)}</dd>
+            </>
+          )}
+        </dl>
       )}
     </section>
   )

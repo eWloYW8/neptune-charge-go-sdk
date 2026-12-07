@@ -487,3 +487,26 @@ func meterageYuan7(req startChargingRequest, dev neptune.DeviceInfo) float64 {
 	}
 	return 0
 }
+
+// handleCZJCard reads a card balance directly from a CZJ recharge device.
+func (a *app) handleCZJCard(w http.ResponseWriter, r *http.Request, sess *session, c *neptune.Client) {
+	addr := queryString(r, "devAddress", "")
+	if addr == "" {
+		writeErr(w, http.StatusBadRequest, "devAddress is required")
+		return
+	}
+	res, err := c.GetCardInfoByCZJ(r.Context(), addr)
+	if err != nil {
+		handleErr(w, err)
+		return
+	}
+	cardNo, cents, ok := neptune.DecodeCZJCardInfo(res.Obj)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"success": res.Success,
+		"msg":     res.Msg,
+		"raw":     res.Obj,
+		"cardNo":  cardNo,
+		"balance": cents,
+		"decoded": ok,
+	})
+}
