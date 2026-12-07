@@ -11,15 +11,8 @@ type Session struct {
 	InvoiceEnabled  bool
 	InvoiceTypes    int64
 	Cards           []Ecuser
-	ActiveCharge    *ChargingSnapshot
-}
-
-// ChargingSnapshot describes an active charging session, if any.
-type ChargingSnapshot struct {
-	Raw            []byte
-	DevAddress     string
-	DevPort        string
-	ChargeSerialNo string
+	ActiveCharge    *ChargingSession
+	ActiveCharges   []ChargingSession
 }
 
 // Login validates the credentials against /wxn/getUserInfo and caches the
@@ -61,26 +54,9 @@ func (c *Client) LoadSession(ctx context.Context) (*Session, error) {
 	if res, err := c.ListEcusers(ctx, 1, ""); err == nil && res.Success {
 		sess.Cards = res.Obj
 	}
-	if res, err := c.IsCharging(ctx, 0); err == nil && res.Success && len(res.Raw) > 0 && string(res.Raw) != "null" {
-		sess.ActiveCharge = parseChargingSnapshot(res.Raw)
+	if res, err := c.IsCharging(ctx, 0); err == nil && res.Success && len(res.Obj) > 0 {
+		sess.ActiveCharge = &res.Obj[0]
+		sess.ActiveCharges = res.Obj
 	}
 	return sess, nil
-}
-
-func parseChargingSnapshot(raw []byte) *ChargingSnapshot {
-	snap := &ChargingSnapshot{Raw: append([]byte(nil), raw...)}
-	var fields map[string]any
-	if err := decodeJSON(raw, &fields); err != nil {
-		return snap
-	}
-	if v, ok := fields["devaddress"].(string); ok {
-		snap.DevAddress = v
-	}
-	if v, ok := fields["devport"].(string); ok {
-		snap.DevPort = v
-	}
-	if v, ok := fields["chargeSerialNo"].(string); ok {
-		snap.ChargeSerialNo = v
-	}
-	return snap
 }

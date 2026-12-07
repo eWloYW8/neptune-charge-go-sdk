@@ -114,8 +114,9 @@ func (c *Client) StopCarCharging(ctx context.Context, deviceNo, portNo, chargeSe
 }
 
 // IsCharging reports the active charging sessions of the account. payType 2
-// restricts the query to electronic-card sessions.
-func (c *Client) IsCharging(ctx context.Context, payType int) (*Result[json.RawMessage], error) {
+// restricts the query to electronic-card sessions. A nil slice means no session
+// is running.
+func (c *Client) IsCharging(ctx context.Context, payType int) (*Result[[]ChargingSession], error) {
 	cr := c.credentials()
 	p := params{
 		"areaId": formatInt(cr.AreaID),
@@ -124,7 +125,20 @@ func (c *Client) IsCharging(ctx context.Context, payType int) (*Result[json.RawM
 	if payType > 0 {
 		p.set("payType", formatInt(int64(payType)))
 	}
-	return call[json.RawMessage](ctx, c, "/wxn/isChargeing", p)
+	return call[[]ChargingSession](ctx, c, "/wxn/isChargeing", p)
+}
+
+// ChargingSession is one active session row returned by /wxn/isChargeing.
+type ChargingSession struct {
+	DevAddress     string          `json:"devaddress"`
+	DevPort        string          `json:"devport"`
+	ChargeSerialNo string          `json:"chargeSerialNo"`
+	UserID         string          `json:"userId"`
+	PayType        int64           `json:"payType"`
+	BeginDate      string          `json:"begindt"`
+	IsCharging     bool            `json:"isCharging"`
+	Index          int64           `json:"index"`
+	Raw            json.RawMessage `json:"-"`
 }
 
 // BeginChargeRequest is the payload sent to /wxn/beginCharge. The web client
