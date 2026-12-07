@@ -285,6 +285,12 @@ type ChargeLog struct {
 	ChargeSerialNo      *string         `json:"chargeSerialNo"`
 	DateStart           *int64          `json:"dateStart"`
 	DateEnd             *int64          `json:"dateEnd"`
+	BD                  *string         `json:"bd"`
+	Name                *string         `json:"name"`
+	PhoneNumber         *string         `json:"phoneNumber"`
+	Power               *float64        `json:"power"`
+	Size                *string         `json:"size"`
+	UserNumber          *string         `json:"userNumber"`
 	Raw                 json.RawMessage `json:"-"`
 }
 
@@ -314,6 +320,9 @@ type PayLog struct {
 	GivenFee      float64         `json:"givenfee"`
 	BeforeMoney   float64         `json:"beforemoney"`
 	AfterMoney    float64         `json:"aftermoney"`
+	CollectDate   *int64          `json:"collectdt"`
+	DateStart     *int64          `json:"dateStart"`
+	DateEnd       *int64          `json:"dateEnd"`
 	Raw           json.RawMessage `json:"-"`
 }
 
@@ -369,6 +378,8 @@ type Station struct {
 	PortStatus    string          `json:"portstatus"`
 	Distance      float64         `json:"distance"`
 	SimDevAddress string          `json:"simDevaddress"`
+	Type          *string         `json:"type"`
+	PriceVO       *string         `json:"priceVo"`
 	Raw           json.RawMessage `json:"-"`
 }
 
@@ -429,16 +440,6 @@ type CarChargingInfo struct {
 	Raw            json.RawMessage `json:"-"`
 }
 
-// BillInfo is the order detail from /wxn/selectBill.
-type BillInfo struct {
-	DevAddress     string          `json:"devaddress"`
-	DevPort        string          `json:"devport"`
-	BeginDate      string          `json:"begindt"`
-	EndDate        int64           `json:"enddt"`
-	ChargeSerialNo string          `json:"chargeSerialNo"`
-	Raw            json.RawMessage `json:"-"`
-}
-
 // PowerLog is the per-slot telemetry returned by /wxn/selectTewlog. The three
 // series are encoded as "{timestamp:value,...}" strings.
 type PowerLog struct {
@@ -453,6 +454,14 @@ type PowerLog struct {
 	ElectricCurrentMax int64           `json:"electricurrentmax"`
 	ElevLog            string          `json:"elevlog"`
 	ElevMax            int64           `json:"elevmax"`
+	EleConsumLog       string          `json:"eleconsumlog"`
+	EleConsumMax       int64           `json:"eleconsummax"`
+	TempLog            string          `json:"templog"`
+	TempMax            int64           `json:"tempmax"`
+	WarningCount       int64           `json:"warningcount"`
+	WarningLog         string          `json:"warninglog"`
+	DateStart          *int64          `json:"dateStart"`
+	DateEnd            *int64          `json:"dateEnd"`
 	Raw                json.RawMessage `json:"-"`
 }
 

@@ -245,8 +245,8 @@ func (c *Client) OffCharge(ctx context.Context, req OffChargeRequest) (*WriteRes
 // SelectBill returns the bill for a socket between begindt and now. beginDate
 // uses the yyyyMMddHHmmss encoding sent by the web client, e.g.
 // "20261207224721".
-func (c *Client) SelectBill(ctx context.Context, devAddress, devPort, beginDate string) (*Result[BillInfo], error) {
-	return call[BillInfo](ctx, c, "/wxn/selectBill", params{
+func (c *Client) SelectBill(ctx context.Context, devAddress, devPort, beginDate string) (*Result[ChargeLog], error) {
+	return call[ChargeLog](ctx, c, "/wxn/selectBill", params{
 		"devaddress": devAddress,
 		"devport":    devPort,
 		"begindt":    beginDate,
@@ -311,7 +311,7 @@ func (log ChargeLog) DetailKind() OrderDetailKind {
 }
 
 // GetSocketOrderBill returns the socket order bill for a log row.
-func (c *Client) GetSocketOrderBill(ctx context.Context, log ChargeLog) (*Result[BillInfo], error) {
+func (c *Client) GetSocketOrderBill(ctx context.Context, log ChargeLog) (*Result[ChargeLog], error) {
 	return c.SelectBill(ctx, log.DevAddress, log.DevPort, log.BeginDate)
 }
 
