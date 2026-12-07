@@ -308,6 +308,27 @@ export function OrderDetail() {
           返回订单
         </Link>
       </div>
+      <div className="grid grid-2">
+        <button
+          className="btn block"
+          onClick={async () => {
+            try {
+              const res = await api.get<{ success: boolean; msg: string; data: string }>(
+                `/api/devices/service-tel?devAddress=${encodeURIComponent(ctx.devAddress)}`,
+              )
+              if (res.success && res.data) toast(`客服电话 ${res.data}`)
+              else toast(res.msg || '暂无客服电话', 'error')
+            } catch {
+              toast('获取客服电话失败', 'error')
+            }
+          }}
+        >
+          联系客服
+        </button>
+        <Link className="btn block" to={`/faults?devAddress=${encodeURIComponent(ctx.devAddress)}`}>
+          问题反馈
+        </Link>
+      </div>
 
       {showPassword && (
         <Modal title="开门密码" onClose={() => setShowPassword(false)}>

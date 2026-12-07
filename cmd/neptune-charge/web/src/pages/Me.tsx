@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Link } from 'react-router-dom'
 import { api, formatDate, money } from '../api'
 import { useApp } from '../state'
@@ -425,9 +426,10 @@ export function Help() {
 
 export function FaultReports() {
   const { toast } = useApp()
+  const [searchParams] = useSearchParams()
   const types = useApi<Result<Record<string, string>>>('/api/faults/types')
   const reports = useApi<Result<{ id: number; devaddress: string; reportType: string; description: string; createDate: number; dealmark: number }[]>>('/api/messages/faults')
-  const [devAddress, setDevAddress] = useState('')
+  const [devAddress, setDevAddress] = useState(searchParams.get('devAddress') ?? '')
   const [type, setType] = useState('')
   const [phone, setPhone] = useState('')
   const [description, setDescription] = useState('')

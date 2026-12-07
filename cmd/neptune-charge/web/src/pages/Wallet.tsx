@@ -193,9 +193,14 @@ export function Refund() {
     }
     setBusy(true)
     try {
-      const res = await api.post<{ success: boolean; msg: string }>('/api/refund', { amountCents: cents })
+      const res = await api.post<{ success: boolean; msg: string; data: unknown }>('/api/refund', { amountCents: cents })
       if (!res.success) {
-        toast(res.msg || '退款失败', 'error')
+        // The platform reports code 4 when a phone number must be bound first.
+        if (String(res.data) === '4') {
+          toast('请先绑定手机号后再申请退款', 'error')
+        } else {
+          toast(res.msg || '退款失败', 'error')
+        }
         return
       }
       toast('退款申请已提交')
