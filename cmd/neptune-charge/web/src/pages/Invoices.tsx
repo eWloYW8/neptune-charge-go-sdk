@@ -12,6 +12,8 @@ export function Invoices() {
   const navigate = useNavigate()
   const [search] = useSearchParams()
   const [tab, setTab] = useState<Tab>(search.get('tab') === 'apply' ? 'apply' : 'history')
+  const info = useApi<Result<{ invoiceOnOff: number; invoiceType: number }>>('/api/invoices/info')
+  const enabled = Boolean(info.data?.success && info.data?.data?.invoiceOnOff === 1)
 
   return (
     <>
@@ -25,7 +27,12 @@ export function Invoices() {
           </button>
         </div>
       </section>
-      {tab === 'history' ? <History /> : <Apply />}
+      {!info.loading && !enabled && (
+        <section className="card">
+          <div className="small muted">当前账户或运营区域未开通电子发票。</div>
+        </section>
+      )}
+      {enabled && (tab === 'history' ? <History /> : <Apply />)}
       <button className="btn block" onClick={() => navigate('/invoices/titles')}>
         管理发票抬头
       </button>

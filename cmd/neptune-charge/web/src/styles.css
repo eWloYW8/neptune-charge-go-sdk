@@ -341,8 +341,37 @@ select.input {
   border-bottom: 1px solid var(--border);
 }
 
+button.list-item {
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  padding: 12px 0;
+}
+
+button.list-item:last-child {
+  border-bottom: none;
+}
+
+button.tile,
+a.tile {
+  text-decoration: none;
+}
+
+label.list-item {
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+}
+
 .list-item:last-child {
   border-bottom: none;
+}
+
+button.tile,
+a.tile {
+  text-decoration: none;
 }
 
 .list-item .grow {
