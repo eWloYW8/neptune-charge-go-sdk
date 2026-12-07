@@ -109,3 +109,10 @@ Every endpoint used by the H5 client is wrapped: `getUserInfo`, `getAreaInfo`,
   in the `imgurl` field of a fault report.
 - `getCMS` requires the session cookie set by `VerifyCodeServlet`; the client
   keeps its own cookie jar and `Captcha` primes it.
+- `BeginCharge` only queues the open command. `StartChargingThenPoll` repeats
+  it with the returned handle, and `StopChargingThenPoll` does the same for
+  `offCharge`.
+- `ChargeLog` carries the order list semantics: `Category`, `IsBalancePaid`,
+  `IsWeChatPaid`, `IsCardPaid`, `AmountYuan` and `EndReasonCode`.
+- `Ecuser.BalanceYuan` applies the per-card-type unit rules, and
+  `DeviceInfo.IsCabinet`/`CarDeviceNo` cover the payment screen conditions.
