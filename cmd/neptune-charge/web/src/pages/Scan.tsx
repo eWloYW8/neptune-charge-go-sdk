@@ -1,94 +1,93 @@
 import { useEffect, useRef, useState } from 'react'
+import type { ChangeEvent } from 'react'
+import type QrScanner from 'qr-scanner'
 import { useNavigate } from 'react-router-dom'
 import { Badge, Field, Modal } from '../components/ui'
 import { useApp } from '../state'
 
-// ScanModal opens the device camera and decodes the charging pile QR code with
-// the browser BarcodeDetector API, falling back to manual entry when the
-// browser or permission does not support it.
+type ScanSource = 'camera' | File | null
+
 export function ScanModal({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate()
   const { toast } = useApp()
-  const videoRef = useRef<HTMLVideoElement | null>(null)
-  const streamRef = useRef<MediaStream | null>(null)
-  const [supported, setSupported] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const captureRef = useRef<HTMLInputElement>(null)
+  const albumRef = useRef<HTMLInputElement>(null)
+  const [source, setSource] = useState<ScanSource>('camera')
+  const [error, setError] = useState('')
   const [manual, setManual] = useState('')
-  const [scanning, setScanning] = useState(false)
 
   useEffect(() => {
-    let cancelled = false
-    let timer: number | undefined
+    if (!source) return
+    let active = true
+    let scanner: QrScanner | undefined
 
-    const stop = () => {
-      streamRef.current?.getTracks().forEach((t) => t.stop())
-      streamRef.current = null
+    const finish = ({ data }: QrScanner.ScanResult) => {
+      if (!active) return
+      active = false
+      setSource(null)
+      handleScanValue(data, navigate, toast)
     }
 
-    const run = async () => {
-      const Detector = (window as unknown as { BarcodeDetector?: new (o?: { formats?: string[] }) => { detect: (s: CanvasImageSource) => Promise<{ rawValue: string }[]> } }).BarcodeDetector
-      if (!Detector || !navigator.mediaDevices?.getUserMedia) {
-        setSupported(false)
+    const scan = async () => {
+      const { default: QrScanner } = await import('qr-scanner')
+      if (!active) return
+      if (source !== 'camera') {
+        finish(await scanPhoto(source, QrScanner))
         return
       }
-      let detector: InstanceType<typeof Detector>
-      try {
-        detector = new Detector({ formats: ['qr_code'] })
-      } catch {
-        setSupported(false)
+
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setError(window.isSecureContext ? '当前浏览器无法访问摄像头。' : '实时扫码需要通过 HTTPS 访问。')
+        setSource(null)
         return
       }
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
-        if (cancelled) {
-          stream.getTracks().forEach((t) => t.stop())
-          return
-        }
-        streamRef.current = stream
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream
-          await videoRef.current.play()
-          setScanning(true)
-        }
-        const tick = async () => {
-          if (cancelled || !videoRef.current) return
-          try {
-            const codes = await detector.detect(videoRef.current)
-            const hit = codes.find((c) => c.rawValue)
-            if (hit) {
-              cancelled = true
-              stop()
-              handleScanValue(hit.rawValue, navigate, toast)
-              return
-            }
-          } catch {
-            // ignore decode errors and retry
-          }
-          timer = window.setTimeout(tick, 300)
-        }
-        tick()
-      } catch (err) {
-        setError(err instanceof Error ? err.message : '无法打开摄像头')
-        setSupported(false)
-      }
+      if (!videoRef.current) return
+      scanner = new QrScanner(videoRef.current, finish, {
+        preferredCamera: 'environment',
+        maxScansPerSecond: 5,
+        calculateScanRegion: (video) => scaledFrame(video.videoWidth, video.videoHeight, 960),
+      })
+      await scanner.start()
     }
-    run()
+
+    scan().catch(() => {
+      if (!active) return
+      if (source === 'camera') {
+        setError('无法打开摄像头，请检查相机权限，或选择二维码照片。')
+      } else {
+        setError('未能识别图片中的二维码，请重拍或选择清晰的 JPG、PNG 图片。')
+      }
+      setSource(null)
+    })
     return () => {
-      cancelled = true
-      if (timer) window.clearTimeout(timer)
-      stop()
+      active = false
+      if (scanner) {
+        void scanner.pause(true)
+        scanner.destroy()
+      }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [source, navigate, toast])
 
-  const submitManual = () => {
-    if (!manual.trim()) return
-    handleScanValue(manual.trim(), navigate, toast)
+  const selectSource = (next: ScanSource) => {
+    setError('')
+    setSource(next)
+  }
+
+  const choosePhoto = (input: HTMLInputElement | null) => {
+    selectSource(null)
+    input?.click()
+  }
+
+  const readPhoto = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0]
+    event.currentTarget.value = ''
+    if (file) selectSource(file)
   }
 
   return (
     <Modal title="扫码充电" onClose={onClose}>
-      {supported && (
+      {source === 'camera' ? (
         <div style={{ position: 'relative' }}>
           <video
             ref={videoRef}
@@ -96,25 +95,55 @@ export function ScanModal({ onClose }: { onClose: () => void }) {
             playsInline
             style={{ width: '100%', borderRadius: 12, background: '#000', aspectRatio: '4/3', objectFit: 'cover' }}
           />
-          {scanning && (
-            <div style={{ position: 'absolute', left: 10, top: 10 }}>
-              <Badge kind="ok">对准二维码</Badge>
-            </div>
-          )}
+          <div style={{ position: 'absolute', left: 10, top: 10 }}>
+            <Badge kind="ok">对准设备二维码</Badge>
+          </div>
         </div>
+      ) : (
+        <button className="btn" onClick={() => selectSource('camera')}>开启实时扫码</button>
       )}
-      {error && <div className="small" style={{ color: 'var(--danger)' }}>{error}</div>}
-      {!supported && (
-        <div className="small muted">当前浏览器不支持摄像头扫码，请手动输入设备号。</div>
-      )}
+      <div className="grid grid-2">
+        <button className="btn" onClick={() => choosePhoto(captureRef.current)}>拍照识别</button>
+        <button className="btn" onClick={() => choosePhoto(albumRef.current)}>从相册选择</button>
+        <input ref={captureRef} type="file" accept="image/*" capture="environment" hidden onChange={readPhoto} />
+        <input ref={albumRef} type="file" accept="image/*" hidden onChange={readPhoto} />
+      </div>
+      {source && source !== 'camera' && <div role="status" className="small muted">正在识别图片…</div>}
+      {error && <div role="alert" className="small" style={{ color: 'var(--danger)' }}>{error}</div>}
       <Field label="设备号 / 二维码内容">
         <input className="input mono" value={manual} onChange={(e) => setManual(e.target.value)} placeholder="扫码或粘贴二维码链接" />
       </Field>
-      <button className="btn primary block" onClick={submitManual} disabled={!manual.trim()}>
+      <button className="btn primary block" onClick={() => handleScanValue(manual, navigate, toast)} disabled={!manual.trim()}>
         打开设备
       </button>
     </Modal>
   )
+}
+
+async function scanPhoto(file: File, scanner: typeof QrScanner) {
+  const url = URL.createObjectURL(file)
+  try {
+    const image = new Image()
+    image.src = url
+    await image.decode()
+    return await scanner.scanImage(image, {
+      scanRegion: scaledFrame(image.naturalWidth, image.naturalHeight, 2048),
+      returnDetailedScanResult: true,
+    })
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
+// Scan the whole frame while bounding the decoder's canvas on phones.
+function scaledFrame(width: number, height: number, maxEdge: number): QrScanner.ScanRegion {
+  const scale = Math.min(1, maxEdge / Math.max(width, height, 1))
+  return {
+    width,
+    height,
+    downScaledWidth: Math.max(1, Math.round(width * scale)),
+    downScaledHeight: Math.max(1, Math.round(height * scale)),
+  }
 }
 
 // handleScanValue extracts a device address from a QR payload and navigates to
