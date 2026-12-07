@@ -79,7 +79,7 @@ func (c *Client) ScanQRConfig(ctx context.Context, fullPath string) (*Result[QRR
 	cr := c.credentials()
 	return call[QRResult](ctx, c, "/wechat/scanQR", params{
 		"areaId":   formatInt(cr.AreaID),
-		"fullPath": fullPath,
+		"fullPath": encodeURIComponent(fullPath),
 	})
 }
 

@@ -227,34 +227,37 @@ func (c *Client) OffCharge(ctx context.Context, req OffChargeRequest) (*Result[j
 	})
 }
 
-// SelectBill returns the bill for a socket between begindt and now.
-func (c *Client) SelectBill(ctx context.Context, devAddress, devPort string, beginDate int64) (*Result[BillInfo], error) {
+// SelectBill returns the bill for a socket between begindt and now. beginDate
+// uses the yyyyMMddHHmmss encoding sent by the web client, e.g.
+// "20261207224721".
+func (c *Client) SelectBill(ctx context.Context, devAddress, devPort, beginDate string) (*Result[BillInfo], error) {
 	return call[BillInfo](ctx, c, "/wxn/selectBill", params{
 		"devaddress": devAddress,
 		"devport":    devPort,
-		"begindt":    formatInt(beginDate),
+		"begindt":    beginDate,
 	})
 }
 
-// SelectTewLog returns the per-slot power log for a socket.
-func (c *Client) SelectTewLog(ctx context.Context, devAddress, devPort string, beginDate int64, dealMark int) (*Result[[]PowerLog], error) {
-	return call[[]PowerLog](ctx, c, "/wxn/selectTewlog", params{
+// SelectTewLog returns the per-slot telemetry for a socket. beginDate uses the
+// yyyyMMddHHmmss encoding sent by the web client.
+func (c *Client) SelectTewLog(ctx context.Context, devAddress, devPort, beginDate string, dealMark int) (*Result[PowerLog], error) {
+	return call[PowerLog](ctx, c, "/wxn/selectTewlog", params{
 		"devaddress": devAddress,
 		"devport":    devPort,
-		"begindt":    formatInt(beginDate),
+		"begindt":    beginDate,
 		"dealmark":   formatInt(int64(dealMark)),
 	})
 }
 
 // GetDoorOpenPasswords returns the cabinet door password for a charging order.
-func (c *Client) GetDoorOpenPasswords(ctx context.Context, devAddress, devPort string, beginDate int64) (*Result[json.RawMessage], error) {
+func (c *Client) GetDoorOpenPasswords(ctx context.Context, devAddress, devPort, beginDate string) (*Result[json.RawMessage], error) {
 	cr := c.credentials()
 	return call[json.RawMessage](ctx, c, "/wxn/getDoorOpenPd", params{
 		"areaid":     formatInt(cr.AreaID),
 		"employeeid": formatInt(cr.EmployeeID),
 		"devaddress": devAddress,
 		"devPort":    devPort,
-		"beginDt":    formatInt(beginDate),
+		"beginDt":    beginDate,
 	})
 }
 
@@ -283,7 +286,7 @@ const (
 // DetailKind maps a /wxn/getChargeLog row to the detail view the web client
 // navigates to.
 func (log ChargeLog) DetailKind() OrderDetailKind {
-	if log.ChargeSerialNo != "" {
+	if log.HasCarSerial() {
 		return OrderDetailCar
 	}
 	if log.ConsumeType == 2 {
@@ -298,6 +301,6 @@ func (c *Client) GetSocketOrderBill(ctx context.Context, log ChargeLog) (*Result
 }
 
 // GetPowerLog returns the per-slot power log for a socket order.
-func (c *Client) GetPowerLog(ctx context.Context, log ChargeLog) (*Result[[]PowerLog], error) {
+func (c *Client) GetPowerLog(ctx context.Context, log ChargeLog) (*Result[PowerLog], error) {
 	return c.SelectTewLog(ctx, log.DevAddress, log.DevPort, log.BeginDate, int(log.DealMark))
 }

@@ -79,59 +79,55 @@ func (c *Client) Refund(ctx context.Context, amountCents int64) (*Result[json.Ra
 	})
 }
 
-// RechargeDetailsRequest selects which ledger to read.
-type RechargeDetailsRequest struct {
-	// Term is the number of months to look back.
-	Term int
-	// UserID filters electronic card payments; optional.
-	UserID string
-}
-
-// GetWxPayLog returns wallet recharge rows.
-func (c *Client) GetWxPayLog(ctx context.Context, term int) (*Result[[]PayLog], error) {
+// GetWxPayLog returns wallet recharge rows. term is a year-month string such
+// as "202612".
+func (c *Client) GetWxPayLog(ctx context.Context, term string) (*Result[[]PayLog], error) {
 	cr := c.credentials()
 	return call[[]PayLog](ctx, c, "/wxn/getWxPayLog", params{
 		"employeeid":  formatInt(cr.EmployeeID),
 		"rechargeway": "1",
-		"term":        formatInt(int64(term)),
+		"term":        term,
 	})
 }
 
-// GetCardPayLog returns physical or virtual card payment rows.
-func (c *Client) GetCardPayLog(ctx context.Context, term int) (*Result[[]CardPayLog], error) {
+// GetCardPayLog returns physical or virtual card payment rows. term is a
+// year-month string such as "202612".
+func (c *Client) GetCardPayLog(ctx context.Context, term string) (*Result[[]CardPayLog], error) {
 	cr := c.credentials()
 	return call[[]CardPayLog](ctx, c, "/wxn/getCardPayLog", params{
 		"employeeid": formatInt(cr.EmployeeID),
-		"term":       formatInt(int64(term)),
+		"term":       term,
 	})
 }
 
-// GetCardChargeLog returns physical card charging rows.
-func (c *Client) GetCardChargeLog(ctx context.Context, term int) (*Result[[]ChargeLog], error) {
+// GetCardChargeLog returns physical card charging rows. term is a year-month
+// string such as "202612".
+func (c *Client) GetCardChargeLog(ctx context.Context, term string) (*Result[[]ChargeLog], error) {
 	cr := c.credentials()
 	return call[[]ChargeLog](ctx, c, "/wxn/getCardChargeLog", params{
 		"employeeid": formatInt(cr.EmployeeID),
-		"term":       formatInt(int64(term)),
+		"term":       term,
 	})
 }
 
-// GetChargeLog returns wallet charging order rows.
-func (c *Client) GetChargeLog(ctx context.Context, term int) (*Result[[]ChargeLog], error) {
+// GetChargeLog returns wallet charging order rows. term is a year-month
+// string such as "202612".
+func (c *Client) GetChargeLog(ctx context.Context, term string) (*Result[[]ChargeLog], error) {
 	cr := c.credentials()
 	return call[[]ChargeLog](ctx, c, "/wxn/getChargeLog", params{
 		"employeeid": formatInt(cr.EmployeeID),
-		"term":       formatInt(int64(term)),
+		"term":       term,
 	})
 }
 
 // SearchEcuserPay returns electronic card transaction rows, optionally filtered
 // by card user id.
-func (c *Client) SearchEcuserPay(ctx context.Context, term int, userID string) (*Result[EcuserPayPage], error) {
+func (c *Client) SearchEcuserPay(ctx context.Context, term string, userID string) (*Result[EcuserPayPage], error) {
 	cr := c.credentials()
 	p := params{
 		"areaid":     formatInt(cr.AreaID),
 		"employeeid": formatInt(cr.EmployeeID),
-		"term":       formatInt(int64(term)),
+		"term":       term,
 	}
 	if userID != "" {
 		p.set("userId", userID)
@@ -140,31 +136,31 @@ func (c *Client) SearchEcuserPay(ctx context.Context, term int, userID string) (
 }
 
 // GetChargeLogByInvoices returns wallet charging rows eligible for invoicing.
-func (c *Client) GetChargeLogByInvoices(ctx context.Context, term int) (*Result[[]ChargeLog], error) {
+func (c *Client) GetChargeLogByInvoices(ctx context.Context, term string) (*Result[[]ChargeLog], error) {
 	cr := c.credentials()
 	return call[[]ChargeLog](ctx, c, "/wxn/getChargeLogByInvoices", params{
 		"areaid":     formatInt(cr.AreaID),
 		"employeeid": formatInt(cr.EmployeeID),
-		"term":       formatInt(int64(term)),
+		"term":       term,
 	})
 }
 
 // GetCardPayLogByInvoices returns card recharge rows eligible for invoicing.
-func (c *Client) GetCardPayLogByInvoices(ctx context.Context, term int) (*Result[[]CardPayLog], error) {
+func (c *Client) GetCardPayLogByInvoices(ctx context.Context, term string) (*Result[[]CardPayLog], error) {
 	cr := c.credentials()
 	return call[[]CardPayLog](ctx, c, "/wxn/getCardPayLogByInvoices", params{
 		"areaid":     formatInt(cr.AreaID),
 		"employeeid": formatInt(cr.EmployeeID),
-		"term":       formatInt(int64(term)),
+		"term":       term,
 	})
 }
 
 // GetEcuserPayByInvoices returns electronic card rows eligible for invoicing.
-func (c *Client) GetEcuserPayByInvoices(ctx context.Context, term int) (*Result[[]EcuserPayRow], error) {
+func (c *Client) GetEcuserPayByInvoices(ctx context.Context, term string) (*Result[[]EcuserPayRow], error) {
 	cr := c.credentials()
 	return call[[]EcuserPayRow](ctx, c, "/wxn/getEcuserPayByInvoices", params{
 		"areaid":     formatInt(cr.AreaID),
 		"employeeid": formatInt(cr.EmployeeID),
-		"term":       formatInt(int64(term)),
+		"term":       term,
 	})
 }

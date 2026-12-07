@@ -104,6 +104,9 @@ func (c *Config) setDefaults() {
 	if c.UserAgent == "" {
 		c.UserAgent = DefaultDefaultUA
 	}
+	if c.Jar == nil {
+		c.Jar = newCookieJar()
+	}
 	if c.HTTPClient == nil {
 		timeout := c.Timeout
 		if timeout == 0 {
@@ -113,9 +116,6 @@ func (c *Config) setDefaults() {
 	}
 	if c.Timeout == 0 && c.HTTPClient != nil {
 		c.Timeout = 20 * time.Second
-	}
-	if c.Jar == nil {
-		c.Jar = newCookieJar()
 	}
 	c.BaseURL = strings.TrimRight(c.BaseURL, "/")
 	c.SecureURL = strings.TrimRight(c.SecureURL, "/")
@@ -223,9 +223,6 @@ func (c *Client) postForm(ctx context.Context, path string, p params) (*Envelope
 	}
 	form := url.Values{}
 	for k, v := range p {
-		if v == "" {
-			continue
-		}
 		form.Set(k, v)
 	}
 	u := c.cfg.BaseURL + path
@@ -318,9 +315,6 @@ func (c *Client) postFormAbsolute(ctx context.Context, absURL string, p params) 
 	}
 	form := url.Values{}
 	for k, v := range p {
-		if v == "" {
-			continue
-		}
 		form.Set(k, v)
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, absURL, strings.NewReader(form.Encode()))

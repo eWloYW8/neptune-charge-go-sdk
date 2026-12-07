@@ -1,6 +1,10 @@
 package neptune
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"strconv"
+	"strings"
+)
 
 // UserInfo is the account profile returned by /wxn/getUserInfo.
 type UserInfo struct {
@@ -201,37 +205,72 @@ type DevAddressInfo struct {
 
 // ChargeLog is one charging order row from /wxn/getChargeLog.
 type ChargeLog struct {
-	DevAddress         string          `json:"devaddress"`
-	DevPort            string          `json:"devport"`
-	BeginDate          int64           `json:"begindt"`
-	EndDate            int64           `json:"enddt"`
-	ChargeSerialNo     string          `json:"chargeSerialNo"`
-	CarType            int64           `json:"carType"`
-	MealType           int64           `json:"mealType"`
-	PayType            int64           `json:"payType"`
-	EleConsum          float64         `json:"eleconsum"`
-	ConsumeMoney       float64         `json:"consumemoney"`
-	ECharge            float64         `json:"eCharge"`
-	EChargeEfee        float64         `json:"eChargeEfee"`
-	ServiceCharge      float64         `json:"serviceCharge"`
-	ServiceChargeEfee  float64         `json:"serviceChargeEfee"`
-	ServiceChargeL     float64         `json:"serviceCharge_l"`
-	Power              float64         `json:"power"`
-	ChargeTime         int64           `json:"chargetime"`
-	ConsumeType        int64           `json:"consumeType"`
-	DealMark           int64           `json:"dealmark"`
-	StorageFee         float64         `json:"storageFee"`
-	StorageTime        int64           `json:"storageTime"`
-	StorageState       int64           `json:"storageState"`
-	DoorOpenTime       int64           `json:"doorOpenTime"`
-	EndType            string          `json:"endtype"`
-	UserID             string          `json:"userId"`
-	CarNo              string          `json:"carNo"`
-	TotalConsumeAmount float64         `json:"totalConsumeAmount"`
-	ConsumeAmount      float64         `json:"consumeAmount"`
-	JobNumber          string          `json:"jobNumber"`
-	DevTypeID          int64           `json:"devtypeid"`
-	Raw                json.RawMessage `json:"-"`
+	DevAddress          string          `json:"devaddress"`
+	DevPort             string          `json:"devport"`
+	BeginDate           string          `json:"begindt"`
+	AreaID              int64           `json:"areaid"`
+	ConsumeType         int64           `json:"consumeType"`
+	YFMoney             float64         `json:"yfMoney"`
+	YCTime              int64           `json:"ycTime"`
+	YJEndDate           int64           `json:"yjEndDate"`
+	TFMoney             float64         `json:"tfMoney"`
+	TFDate              int64           `json:"tfDate"`
+	EndDate             int64           `json:"enddt"`
+	EmployeeID          int64           `json:"employeeid"`
+	BeforeMoney         float64         `json:"beforemoney"`
+	ConsumeMoney        float64         `json:"consumemoney"`
+	AfterMoney          float64         `json:"aftermoney"`
+	PowerRate           int64           `json:"powerrate"`
+	CostUnit            int64           `json:"costunit"`
+	ChargeTime          int64           `json:"chargetime"`
+	EndType             int64           `json:"endtype"`
+	GivenRecID          int64           `json:"givenrecid"`
+	GivenTime           *int64          `json:"giventime"`
+	GivenMoney          float64         `json:"givenmoney"`
+	DealMark            int64           `json:"dealmark"`
+	BillingType         int64           `json:"billingtype"`
+	CanRefund           int64           `json:"canrefund"`
+	CreateDate          int64           `json:"createDate"`
+	EleConsum           float64         `json:"eleconsum"`
+	MealType            int64           `json:"mealType"`
+	Efee                float64         `json:"efee"`
+	ECharge             float64         `json:"eCharge"`
+	ServiceCharge       float64         `json:"serviceCharge"`
+	JsJLEFeeUnit        int64           `json:"jsjl_efeeunit"`
+	JsJLMaxConsumeMoney int64           `json:"jsjl_maxconsumemoney"`
+	EChargeEfee         float64         `json:"eChargeEfee"`
+	ServiceChargeEfee   float64         `json:"serviceChargeEfee"`
+	EfeeL               float64         `json:"efee_l"`
+	EChargeL            float64         `json:"eCharge_l"`
+	ServiceChargeL      float64         `json:"serviceCharge_l"`
+	TimeUnit            int64           `json:"timeunit"`
+	MinConSume          float64         `json:"minConSume"`
+	PayType             int64           `json:"payType"`
+	UserID              *string         `json:"userId"`
+	CarType             *int64          `json:"carType"`
+	Discount            float64         `json:"discount"`
+	StorageTime         int64           `json:"storageTime"`
+	ChargingStorage     *float64        `json:"chargingStoragerate"`
+	StorageRate         *float64        `json:"storagerate"`
+	FreeTime            *int64          `json:"freetime"`
+	RateUnit            *string         `json:"rateunit"`
+	MaxConsumption      *float64        `json:"maximumconsumption"`
+	MinConsumption      *float64        `json:"minimumconsumption"`
+	SafeOpen            int64           `json:"safeOpen"`
+	SafeCharge          float64         `json:"safeCharge"`
+	StorageFee          *float64        `json:"storageFee"`
+	StorageState        int64           `json:"storageState"`
+	DoorOpenTime        *int64          `json:"doorOpenTime"`
+	DoorWay             *string         `json:"doorWay"`
+	ChargeSerialNo      *string         `json:"chargeSerialNo"`
+	DateStart           *int64          `json:"dateStart"`
+	DateEnd             *int64          `json:"dateEnd"`
+	Raw                 json.RawMessage `json:"-"`
+}
+
+// HasCarSerial reports whether the row belongs to a new-energy car session.
+func (l ChargeLog) HasCarSerial() bool {
+	return l.ChargeSerialNo != nil && *l.ChargeSerialNo != ""
 }
 
 // PayLog is one wallet recharge row from /wxn/getWxPayLog.
@@ -342,7 +381,7 @@ type CarBill struct {
 	ConsumeAmount      float64         `json:"consumeAmount"`
 	EleConsum          float64         `json:"eleconsum"`
 	ChargeTime         int64           `json:"chargetime"`
-	BeginDate          int64           `json:"begindt"`
+	BeginDate          string          `json:"begindt"`
 	EndDate            int64           `json:"enddt"`
 	ECharge            float64         `json:"eCharge"`
 	ServiceCharge      float64         `json:"serviceCharge"`
@@ -365,23 +404,73 @@ type CarChargingInfo struct {
 type BillInfo struct {
 	DevAddress     string          `json:"devaddress"`
 	DevPort        string          `json:"devport"`
-	BeginDate      int64           `json:"begindt"`
+	BeginDate      string          `json:"begindt"`
 	EndDate        int64           `json:"enddt"`
 	ChargeSerialNo string          `json:"chargeSerialNo"`
 	Raw            json.RawMessage `json:"-"`
 }
 
-// PowerLog is one row from /wxn/selectTewlog.
+// PowerLog is the per-slot telemetry returned by /wxn/selectTewlog. The three
+// series are encoded as "{timestamp:value,...}" strings.
 type PowerLog struct {
 	DevAddress         string          `json:"devaddress"`
 	DevPort            string          `json:"devport"`
-	BeginDate          int64           `json:"begindt"`
-	DealMark           int64           `json:"dealmark"`
-	Elevlog            float64         `json:"elevlog"`
-	Powerlog           float64         `json:"powerlog"`
-	ElectricCurrentlog float64         `json:"electricurrentlog"`
+	BeginDate          string          `json:"begindt"`
+	EndDate            int64           `json:"enddt"`
+	CreateDate         int64           `json:"createdate"`
+	PowerLog           string          `json:"powerlog"`
+	PowerMax           int64           `json:"powermax"`
+	ElectricCurrentLog string          `json:"electricurrentlog"`
+	ElectricCurrentMax int64           `json:"electricurrentmax"`
+	ElevLog            string          `json:"elevlog"`
+	ElevMax            int64           `json:"elevmax"`
 	Raw                json.RawMessage `json:"-"`
 }
+
+// TelemetryPoint is one decoded sample from a SelectTewLog series.
+type TelemetryPoint struct {
+	Timestamp int64
+	Value     float64
+}
+
+// ParseTelemetry decodes a "{ts:value,...}" series.
+func ParseTelemetry(series string) []TelemetryPoint {
+	series = strings.TrimSpace(series)
+	if len(series) < 2 || series[0] != '{' || series[len(series)-1] != '}' {
+		return nil
+	}
+	series = series[1 : len(series)-1]
+	if strings.TrimSpace(series) == "" {
+		return nil
+	}
+	parts := strings.Split(series, ",")
+	points := make([]TelemetryPoint, 0, len(parts))
+	for _, part := range parts {
+		kv := strings.SplitN(part, ":", 2)
+		if len(kv) != 2 {
+			continue
+		}
+		ts, err := strconv.ParseInt(strings.TrimSpace(kv[0]), 10, 64)
+		if err != nil {
+			continue
+		}
+		v, err := strconv.ParseFloat(strings.TrimSpace(kv[1]), 64)
+		if err != nil {
+			continue
+		}
+		points = append(points, TelemetryPoint{Timestamp: ts, Value: v})
+	}
+	return points
+}
+
+// Power returns the power series in watts.
+func (p PowerLog) Power() []TelemetryPoint { return ParseTelemetry(p.PowerLog) }
+
+// Current returns the current series in amps.
+func (p PowerLog) Current() []TelemetryPoint { return ParseTelemetry(p.ElectricCurrentLog) }
+
+// Voltage returns the voltage series in volts.
+func (p PowerLog) Voltage() []TelemetryPoint { return ParseTelemetry(p.ElevLog) }
 
 // MsgFlag is the notification message payload from /wxn/getMsgs.
 type MsgFlag struct {
