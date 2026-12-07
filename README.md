@@ -109,5 +109,3 @@ Every endpoint used by the H5 client is wrapped: `getUserInfo`, `getAreaInfo`,
   in the `imgurl` field of a fault report.
 - `getCMS` requires the session cookie set by `VerifyCodeServlet`; the client
   keeps its own cookie jar and `Captcha` primes it.
-
-MIT licensed.
