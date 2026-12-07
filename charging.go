@@ -333,9 +333,12 @@ type ChargingPollOptions struct {
 	OnAttempt func(attempt int, res *Result[string])
 }
 
-// StartChargingThenPoll opens the socket with BeginCharge and retries with the
-// returned msgflag until the server reports success, mirroring the web
-// client's charging screen. A nil result means the attempt budget ran out.
+// StartChargingThenPoll opens the socket with BeginCharge and then retries with
+// the msgflag returned by the first response until the server reports success,
+// mirroring the web client. The first call only queues the open command; its
+// success flag does not mean charging has started, so a session is reported
+// only after a later attempt returns success. A nil result means the attempt
+// budget ran out.
 func (c *Client) StartChargingThenPoll(ctx context.Context, req BeginChargeRequest, opts ChargingPollOptions) (*Result[string], error) {
 	res, err := c.BeginCharge(ctx, req)
 	if err != nil {
@@ -356,11 +359,8 @@ func (c *Client) StartChargingThenPoll(ctx context.Context, req BeginChargeReque
 	if opts.OnAttempt != nil {
 		opts.OnAttempt(0, res)
 	}
-	if res.Success {
-		return res, nil
-	}
 	msgFlag := res.Obj
-	if msgFlag == "" {
+	if !res.Success || msgFlag == "" {
 		return res, &ServiceError{Message: firstNonEmpty(res.Msg, "charging did not start")}
 	}
 	for attempt := 1; attempt < maxAttempts; attempt++ {
@@ -380,9 +380,10 @@ func (c *Client) StartChargingThenPoll(ctx context.Context, req BeginChargeReque
 		if res.Success {
 			return res, nil
 		}
-		if msgFlag == "" {
+		if res.Obj == "" {
 			return res, &ServiceError{Message: firstNonEmpty(res.Msg, "charging did not start")}
 		}
+		msgFlag = res.Obj
 	}
 	return nil, &ServiceError{Message: "charging did not start within the attempt budget"}
 }
