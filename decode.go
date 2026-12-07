@@ -212,7 +212,12 @@ func coerceValue(dst reflect.Value, raw []byte) error {
 		}
 		var items []json.RawMessage
 		if err := json.Unmarshal(raw, &items); err != nil {
-			return err
+			// Some endpoints return a single object where a list is expected.
+			if raw[0] == '{' {
+				items = []json.RawMessage{append([]byte(nil), raw...)}
+			} else {
+				return err
+			}
 		}
 		out := reflect.MakeSlice(dst.Type(), len(items), len(items))
 		for i, item := range items {

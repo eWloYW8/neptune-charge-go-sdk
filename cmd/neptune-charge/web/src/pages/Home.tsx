@@ -4,7 +4,7 @@ import { durationText, formatBegin, money } from '../api'
 import { useApp } from '../state'
 import { Badge, Empty, Loading } from '../components/ui'
 import { useApi } from '../hooks'
-import type { ChargeLog, ChargingSession } from '../types'
+import type { ChargeLog, ChargingSession, Result, SystemMessage } from '../types'
 import { ScanModal, extractDevAddress } from './Scan'
 
 export function Home() {
@@ -16,6 +16,8 @@ export function Home() {
   const active = snapshot?.activeCharges ?? []
   const user = snapshot?.user
   const orders = useApi<{ term: string; orders: ChargeLog[] }>('/api/orders?kind=wallet')
+  const system = useApi<Result<SystemMessage[]>>('/api/messages/system')
+  const unread = (system.data?.data ?? []).filter((m) => Number(m.dealmark) === 0).length
 
   useEffect(() => {
     refreshSnapshot()
@@ -111,7 +113,7 @@ export function Home() {
         </Link>
         <Link className="tile" to="/messages">
           <span className="glyph">🔔</span>
-          消息
+          消息{unread > 0 ? ` (${unread})` : ''}
         </Link>
         <Link className="tile" to="/faults">
           <span className="glyph">🛠️</span>

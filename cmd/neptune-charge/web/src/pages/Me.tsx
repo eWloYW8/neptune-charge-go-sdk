@@ -4,11 +4,15 @@ import { api, formatDate, money } from '../api'
 import { useApp } from '../state'
 import { Badge, Empty, Field, Loading, Modal } from '../components/ui'
 import { useApi } from '../hooks'
-import type { MessageFlags, Result, SystemMessage, UserInfo } from '../types'
+import type { FaultReport, MessageFlags, Result, SystemMessage, UserInfo } from '../types'
 
 export function Me() {
   const { snapshot, refreshSnapshot, logout, toast } = useApp()
   const user = snapshot?.user
+  const system = useApi<Result<SystemMessage[]>>('/api/messages/system')
+  const faults = useApi<Result<FaultReport[]>>('/api/messages/faults')
+  const unread = (system.data?.data ?? []).filter((m) => Number(m.dealmark) === 0).length
+  const openFaults = (faults.data?.data ?? []).filter((f) => Number(f.dealmark) !== 1).length
   const [showName, setShowName] = useState(false)
   const [name, setName] = useState(user?.nickname || '')
   const [busy, setBusy] = useState(false)
@@ -70,6 +74,14 @@ export function Me() {
           <Link className="list-item" to="/messages/telephone">
             <div className="grow">手机号</div>
             <span className="small muted">{maskPhone(user?.telphone)}</span>
+          </Link>
+          <Link className="list-item" to="/messages">
+            <div className="grow">消息</div>
+            {unread > 0 ? <Badge kind="warn">{unread} 条未读</Badge> : <span className="small muted">无未读</span>}
+          </Link>
+          <Link className="list-item" to="/faults">
+            <div className="grow">我的报障</div>
+            {openFaults > 0 ? <Badge kind="warn">{openFaults} 条处理中</Badge> : <span className="small muted">无</span>}
           </Link>
           <Link className="list-item" to="/messages/notice">
             <div className="grow">充电通知</div>
@@ -195,11 +207,17 @@ export function Messages() {
       {open && (
         <Modal title={open.messageTitel || '系统消息'} onClose={() => setOpen(null)}>
           <div className="small muted">{formatDate(open.releaseDate)}</div>
-          <div style={{ whiteSpace: 'pre-wrap' }}>{open.message}</div>
-          {open.messageurl && (
-            <a className="btn block" href={open.messageurl} target="_blank" rel="noreferrer">
-              查看详情
-            </a>
+          {open.messageType === '2' && open.messageurl ? (
+            <img src={open.messageurl} alt={open.messageTitel} style={{ width: '100%', borderRadius: 12 }} />
+          ) : (
+            <>
+              <div style={{ whiteSpace: 'pre-wrap' }}>{open.message}</div>
+              {open.messageurl && (
+                <a className="btn block" href={open.messageurl} target="_blank" rel="noreferrer">
+                  查看详情
+                </a>
+              )}
+            </>
           )}
         </Modal>
       )}

@@ -196,6 +196,18 @@ export function OrderDetail() {
       <section className="card">
         <div className="card-title">费用明细</div>
         <dl className="kv">
+          {Number(order.yfMoney) > Number(order.consumemoney) && (
+            <>
+              <dt>原价</dt>
+              <dd className="mono" style={{ textDecoration: 'line-through', color: 'var(--muted)' }}>
+                ¥{money(Number(order.yfMoney))}
+              </dd>
+              <dt>优惠</dt>
+              <dd className="mono" style={{ color: 'var(--brand-dark)' }}>
+                -¥{money(Number(order.yfMoney) - Number(order.consumemoney))}
+              </dd>
+            </>
+          )}
           <dt>用电量</dt>
           <dd>{yuan(Number(order.eleconsum) / 100)} 度</dd>
           <dt>电费</dt>
