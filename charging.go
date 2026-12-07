@@ -480,5 +480,5 @@ func (l ChargeLog) EndReasonCode() (code string, ok bool) {
 	case 48:
 		return "endReason28", true // pile does not respond
 	}
-	return "", false
+	return fmt.Sprintf("%d", l.EndType), false
 }

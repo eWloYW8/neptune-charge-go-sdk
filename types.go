@@ -511,15 +511,6 @@ func (p PowerLog) Current() []TelemetryPoint { return ParseTelemetry(p.ElectricC
 // Voltage returns the voltage series in volts.
 func (p PowerLog) Voltage() []TelemetryPoint { return ParseTelemetry(p.ElevLog) }
 
-// MsgFlag is the notification message payload from /wxn/getMsgs.
-type MsgFlag struct {
-	Premium         string `json:"premium"`
-	RegistrationDzk string `json:"registrationDzk"`
-	Telephone       string `json:"telphone"`
-	RegistrationCz  string `json:"registrationCz"`
-	SellInsurance   string `json:"sellInsurance"`
-}
-
 // SystemMessage is one inbox entry from /wxn/systemMessageList.
 type SystemMessage struct {
 	MessageID      int64           `json:"messageid"`
