@@ -10,6 +10,7 @@ export function Nearby() {
   const [geoError, setGeoError] = useState<string | null>(null)
   const [tab, setTab] = useState<'stations' | 'services'>('stations')
   const [devType, setDevType] = useState(0)
+  const [openService, setOpenService] = useState<ServiceStation | null>(null)
 
   const [manual, setManual] = useState('')
   const locate = () => {
@@ -149,15 +150,46 @@ export function Nearby() {
             {services.loading && <Loading />}
             {!services.loading && (services.data?.data ?? []).length === 0 && <Empty>附近没有服务网点</Empty>}
             {(services.data?.data ?? []).map((s) => (
-              <div key={s.id} className="list-item">
-                <div className="grow">
-                  <div style={{ fontWeight: 600 }}>{s.name}</div>
-                  <div className="small muted">{s.address}</div>
+              <div key={s.id} className="list-item" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                <div className="row between">
+                  <div className="grow">
+                    <div style={{ fontWeight: 600 }}>{s.name || '服务网点'}</div>
+                    <div className="small muted">{s.address}</div>
+                  </div>
+                  <button className="btn sm" onClick={() => setOpenService(openService?.id === s.id ? null : s)}>
+                    详情
+                  </button>
                 </div>
-                {s.telephone && (
-                  <a className="btn sm" href={`tel:${s.telephone}`}>
-                    电话
-                  </a>
+                {openService?.id === s.id && (
+                  <div className="stack small" style={{ marginTop: 10 }}>
+                    <div className="row between">
+                      <span className="muted">联系电话</span>
+                      <span className="mono">{s.telephone || '--'}</span>
+                    </div>
+                    <div className="row between">
+                      <span className="muted">坐标</span>
+                      <span className="mono">
+                        {s.latitude ? `${s.latitude.toFixed(5)}, ${s.longitude.toFixed(5)}` : '--'}
+                      </span>
+                    </div>
+                    <div className="row">
+                      {s.telephone && (
+                        <a className="btn block" href={`tel:${s.telephone}`}>
+                          拨打电话
+                        </a>
+                      )}
+                      {s.latitude && s.longitude ? (
+                        <a
+                          className="btn block"
+                          href={`https://uri.amap.com/marker?position=${s.longitude},${s.latitude}&name=${encodeURIComponent(s.name)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          导航
+                        </a>
+                      ) : null}
+                    </div>
+                  </div>
                 )}
               </div>
             ))}

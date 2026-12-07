@@ -36,6 +36,15 @@ export function Invoices() {
       <button className="btn block" onClick={() => navigate('/invoices/titles')}>
         管理发票抬头
       </button>
+      <section className="card">
+        <div className="card-title">开票说明</div>
+        <div className="stack small muted">
+          <div>· 发票申请按自然月汇总，开票内容为充电服务费。</div>
+          <div>· 电子普票开具后发送至抬头预留邮箱，可在记录中重发。</div>
+          <div>· 增值税专用发票需填写完整的注册地址、电话与开户信息。</div>
+          <div>· 已开票订单不可重复申请，如需换开请联系运营方。</div>
+        </div>
+      </section>
     </>
   )
 }
