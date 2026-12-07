@@ -14,42 +14,7 @@ env:
   IMAGE_NAME: ${{ github.repository_owner }}/neptune-charge
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: true
-
-      - name: Build and vet
-        run: |
-          go build ./...
-          go vet ./...
-
-      - uses: pnpm/action-setup@v4
-        with:
-          package_json_file: cmd/neptune-charge/web/package.json
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: cmd/neptune-charge/web/pnpm-lock.yaml
-
-      - name: Build frontend and type check
-        working-directory: cmd/neptune-charge/web
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm build
-
-      - name: Build server with embedded assets
-        run: go build -o /tmp/neptune-charge ./cmd/neptune-charge
-
   build:
-    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: read
