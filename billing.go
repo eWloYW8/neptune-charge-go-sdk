@@ -2,7 +2,6 @@ package neptune
 
 import (
 	"context"
-	"encoding/json"
 )
 
 // OrdersSubmit creates a wallet recharge order and returns WeChat payment
@@ -70,9 +69,9 @@ type RefundRequest struct {
 }
 
 // Refund submits a wallet balance refund in cents.
-func (c *Client) Refund(ctx context.Context, amountCents int64) (*Result[json.RawMessage], error) {
+func (c *Client) Refund(ctx context.Context, amountCents int64) (*WriteResult, error) {
 	cr := c.credentials()
-	return call[json.RawMessage](ctx, c, "/wxn/refund", params{
+	return callWrite(ctx, c, "/wxn/refund", params{
 		"areaid":     formatInt(cr.AreaID),
 		"employeeid": formatInt(cr.EmployeeID),
 		"amount":     formatInt(amountCents),

@@ -363,6 +363,15 @@ func call[T any](ctx context.Context, c *Client, path string, p params) (*Result
 // JSON returns the raw obj payload as compact JSON.
 func (r *Result[T]) JSON() string { return string(r.Raw) }
 
+// callWrite issues a form POST and discards the decoded payload.
+func callWrite(ctx context.Context, c *Client, path string, p params) (*WriteResult, error) {
+	env, err := c.postForm(ctx, path, p)
+	if err != nil {
+		return nil, err
+	}
+	return &WriteResult{Success: env.Success, Msg: env.Msg, Obj: append([]byte(nil), env.Obj...)}, nil
+}
+
 // Bool reports the success flag.
 func (r *Result[T]) Bool() bool { return r.Success }
 

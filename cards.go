@@ -2,7 +2,6 @@ package neptune
 
 import (
 	"context"
-	"encoding/json"
 	"strconv"
 )
 
@@ -40,9 +39,9 @@ func (c *Client) GetEcuser(ctx context.Context, userID string) (*Result[Ecuser],
 }
 
 // BindPhysicalCard binds a physical IC card to the account.
-func (c *Client) BindPhysicalCard(ctx context.Context, cardNo string) (*Result[json.RawMessage], error) {
+func (c *Client) BindPhysicalCard(ctx context.Context, cardNo string) (*WriteResult, error) {
 	cr := c.credentials()
-	return call[json.RawMessage](ctx, c, "/wxn/bdcard", params{
+	return callWrite(ctx, c, "/wxn/bdcard", params{
 		"employeeid": formatInt(cr.EmployeeID),
 		"cardNo":     cardNo,
 		"flag":       "1",
@@ -50,9 +49,9 @@ func (c *Client) BindPhysicalCard(ctx context.Context, cardNo string) (*Result[j
 }
 
 // UnbindPhysicalCard detaches a physical IC card from the account.
-func (c *Client) UnbindPhysicalCard(ctx context.Context, cardNo string) (*Result[json.RawMessage], error) {
+func (c *Client) UnbindPhysicalCard(ctx context.Context, cardNo string) (*WriteResult, error) {
 	cr := c.credentials()
-	return call[json.RawMessage](ctx, c, "/wxn/bdcard", params{
+	return callWrite(ctx, c, "/wxn/bdcard", params{
 		"employeeid": formatInt(cr.EmployeeID),
 		"cardNo":     cardNo,
 		"flag":       "0",
@@ -99,9 +98,9 @@ type SMSLoginRequest struct {
 }
 
 // LoginWithSMS binds or verifies a phone number using an SMS code.
-func (c *Client) LoginWithSMS(ctx context.Context, req SMSLoginRequest) (*Result[json.RawMessage], error) {
+func (c *Client) LoginWithSMS(ctx context.Context, req SMSLoginRequest) (*WriteResult, error) {
 	cr := c.credentials()
-	return call[json.RawMessage](ctx, c, "/wxn/bdTel", params{
+	return callWrite(ctx, c, "/wxn/bdTel", params{
 		"telphone": req.Telephone,
 		"code":     req.Code,
 		"openId":   cr.OpenID,

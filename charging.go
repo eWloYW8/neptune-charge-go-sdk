@@ -75,9 +75,9 @@ func (c *Client) StartCarCharging(ctx context.Context, req CarStartRequest) (*Re
 }
 
 // CarStartResult polls whether the car charging session has started.
-func (c *Client) CarStartResult(ctx context.Context, chargeSerialNo string) (*Result[json.RawMessage], error) {
+func (c *Client) CarStartResult(ctx context.Context, chargeSerialNo string) (*WriteResult, error) {
 	cr := c.credentials()
-	return call[json.RawMessage](ctx, c, "/wxn/car/start_result", params{
+	return callWrite(ctx, c, "/wxn/car/start_result", params{
 		"employeeId":     formatInt(cr.EmployeeID),
 		"areaId":         formatInt(cr.AreaID),
 		"chargeSerialNo": chargeSerialNo,
@@ -105,8 +105,8 @@ func (c *Client) GetCarPowerBilling(ctx context.Context, chargeSerialNo string) 
 }
 
 // StopCarCharging stops a car charging session.
-func (c *Client) StopCarCharging(ctx context.Context, deviceNo, portNo, chargeSerialNo string) (*Result[json.RawMessage], error) {
-	return call[json.RawMessage](ctx, c, "/wxn/car/carstop", params{
+func (c *Client) StopCarCharging(ctx context.Context, deviceNo, portNo, chargeSerialNo string) (*WriteResult, error) {
+	return callWrite(ctx, c, "/wxn/car/carstop", params{
 		"deviceNo":       deviceNo,
 		"portNo":         portNo,
 		"chargeSerialNo": chargeSerialNo,
@@ -228,9 +228,9 @@ type OffChargeRequest struct {
 
 // OffCharge stops the current charging session. BeforeMoney is the wallet
 // balance in cents.
-func (c *Client) OffCharge(ctx context.Context, req OffChargeRequest) (*Result[json.RawMessage], error) {
+func (c *Client) OffCharge(ctx context.Context, req OffChargeRequest) (*WriteResult, error) {
 	cr := c.credentials()
-	return call[json.RawMessage](ctx, c, "/wxn/offCharge", params{
+	return callWrite(ctx, c, "/wxn/offCharge", params{
 		"devaddress":  req.DevAddress,
 		"port":        req.Port,
 		"openId":      firstNonEmpty(req.OpenID, cr.OpenID),
@@ -264,9 +264,9 @@ func (c *Client) SelectTewLog(ctx context.Context, devAddress, devPort, beginDat
 }
 
 // GetDoorOpenPasswords returns the cabinet door password for a charging order.
-func (c *Client) GetDoorOpenPasswords(ctx context.Context, devAddress, devPort, beginDate string) (*Result[json.RawMessage], error) {
+func (c *Client) GetDoorOpenPasswords(ctx context.Context, devAddress, devPort, beginDate string) (*WriteResult, error) {
 	cr := c.credentials()
-	return call[json.RawMessage](ctx, c, "/wxn/getDoorOpenPd", params{
+	return callWrite(ctx, c, "/wxn/getDoorOpenPd", params{
 		"areaid":     formatInt(cr.AreaID),
 		"employeeid": formatInt(cr.EmployeeID),
 		"devaddress": devAddress,

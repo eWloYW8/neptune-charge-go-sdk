@@ -2,7 +2,6 @@ package neptune
 
 import (
 	"context"
-	"encoding/json"
 )
 
 // ListInvoices returns the invoicing history for a lookback term in months.
@@ -64,27 +63,27 @@ func (r InvoiceTitleRequest) params() params {
 }
 
 // AddInvoiceTitle saves a new invoice header.
-func (c *Client) AddInvoiceTitle(ctx context.Context, req InvoiceTitleRequest) (*Result[json.RawMessage], error) {
+func (c *Client) AddInvoiceTitle(ctx context.Context, req InvoiceTitleRequest) (*WriteResult, error) {
 	cr := c.credentials()
 	p := req.params()
 	p.set("areaid", formatInt(cr.AreaID))
 	p.set("employeeid", formatInt(cr.EmployeeID))
-	return call[json.RawMessage](ctx, c, "/wxn/addInvoiceTitle", p)
+	return callWrite(ctx, c, "/wxn/addInvoiceTitle", p)
 }
 
 // UpdateInvoiceTitle modifies an existing invoice header.
-func (c *Client) UpdateInvoiceTitle(ctx context.Context, req InvoiceTitleRequest) (*Result[json.RawMessage], error) {
+func (c *Client) UpdateInvoiceTitle(ctx context.Context, req InvoiceTitleRequest) (*WriteResult, error) {
 	cr := c.credentials()
 	p := req.params()
 	p.set("areaid", formatInt(cr.AreaID))
 	p.set("employeeid", formatInt(cr.EmployeeID))
 	p.set("isuse", formatInt(int64(req.IsUse)))
 	p.set("titleid", formatInt(req.TitleID))
-	return call[json.RawMessage](ctx, c, "/wxn/updateInvoiceTitle", p)
+	return callWrite(ctx, c, "/wxn/updateInvoiceTitle", p)
 }
 
 // SetDefaultInvoiceTitle marks one header as the default selection.
-func (c *Client) SetDefaultInvoiceTitle(ctx context.Context, title InvoiceTitle) (*Result[json.RawMessage], error) {
+func (c *Client) SetDefaultInvoiceTitle(ctx context.Context, title InvoiceTitle) (*WriteResult, error) {
 	return c.UpdateInvoiceTitle(ctx, InvoiceTitleRequest{
 		TitleID:     title.TitleID,
 		TitleType:   int(title.TitleType),
@@ -124,9 +123,9 @@ type AddInvoiceRequest struct {
 }
 
 // AddInvoice submits an invoice application.
-func (c *Client) AddInvoice(ctx context.Context, req AddInvoiceRequest) (*Result[json.RawMessage], error) {
+func (c *Client) AddInvoice(ctx context.Context, req AddInvoiceRequest) (*WriteResult, error) {
 	cr := c.credentials()
-	return call[json.RawMessage](ctx, c, "/wxn/addInvoice", params{
+	return callWrite(ctx, c, "/wxn/addInvoice", params{
 		"areaid":         formatInt(cr.AreaID),
 		"employeeid":     formatInt(cr.EmployeeID),
 		"invoiceType":    formatInt(int64(req.InvoiceType)),
@@ -158,9 +157,9 @@ func (c *Client) GetInvoiceDetails(ctx context.Context, invoiceID string) (*Resu
 }
 
 // ResendInvoiceEmail re-sends an issued invoice by email.
-func (c *Client) ResendInvoiceEmail(ctx context.Context, invoiceID string) (*Result[json.RawMessage], error) {
+func (c *Client) ResendInvoiceEmail(ctx context.Context, invoiceID string) (*WriteResult, error) {
 	cr := c.credentials()
-	return call[json.RawMessage](ctx, c, "/wxn/resendEmailByinvoiceid", params{
+	return callWrite(ctx, c, "/wxn/resendEmailByinvoiceid", params{
 		"areaid":     formatInt(cr.AreaID),
 		"employeeid": formatInt(cr.EmployeeID),
 		"invoiceid":  invoiceID,

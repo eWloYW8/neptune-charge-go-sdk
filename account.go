@@ -2,7 +2,6 @@ package neptune
 
 import (
 	"context"
-	"encoding/json"
 )
 
 // GetUserInfo returns the account profile for the current openId and areaId.
@@ -58,9 +57,9 @@ func (c *Client) GetRefundInfo(ctx context.Context) (*Result[float64], error) {
 }
 
 // SetNickname updates the user display name.
-func (c *Client) SetNickname(ctx context.Context, nickname string) (*Result[json.RawMessage], error) {
+func (c *Client) SetNickname(ctx context.Context, nickname string) (*WriteResult, error) {
 	cr := c.credentials()
-	return call[json.RawMessage](ctx, c, "/wxn/setNickname", params{
+	return callWrite(ctx, c, "/wxn/setNickname", params{
 		"areaid":     formatInt(cr.AreaID),
 		"employeeid": formatInt(cr.EmployeeID),
 		"nickname":   nickname,
@@ -68,9 +67,9 @@ func (c *Client) SetNickname(ctx context.Context, nickname string) (*Result[json
 }
 
 // SetLanguage switches the interface language. Use 1 for Chinese and 2 for English.
-func (c *Client) SetLanguage(ctx context.Context, language int) (*Result[json.RawMessage], error) {
+func (c *Client) SetLanguage(ctx context.Context, language int) (*WriteResult, error) {
 	cr := c.credentials()
-	return call[json.RawMessage](ctx, c, "/wxn/setLanguage", params{
+	return callWrite(ctx, c, "/wxn/setLanguage", params{
 		"areaid":     formatInt(cr.AreaID),
 		"employeeid": formatInt(cr.EmployeeID),
 		"language":   formatInt(int64(language)),
@@ -78,9 +77,9 @@ func (c *Client) SetLanguage(ctx context.Context, language int) (*Result[json.Ra
 }
 
 // SetMsgTime configures the charging notification window.
-func (c *Client) SetMsgTime(ctx context.Context, accept int, startTime, stopTime string) (*Result[json.RawMessage], error) {
+func (c *Client) SetMsgTime(ctx context.Context, accept int, startTime, stopTime string) (*WriteResult, error) {
 	cr := c.credentials()
-	return call[json.RawMessage](ctx, c, "/wxn/setMsgTime", params{
+	return callWrite(ctx, c, "/wxn/setMsgTime", params{
 		"employeeid": formatInt(cr.EmployeeID),
 		"areaid":     formatInt(cr.AreaID),
 		"accept":     formatInt(int64(accept)),
@@ -91,17 +90,17 @@ func (c *Client) SetMsgTime(ctx context.Context, accept int, startTime, stopTime
 
 // GetCMS sends an SMS verification code to telphone after validating the
 // image captcha value.
-func (c *Client) GetCMS(ctx context.Context, telphone, valiCode string) (*Result[json.RawMessage], error) {
-	return call[json.RawMessage](ctx, c, "/wxn/getCMS", params{
+func (c *Client) GetCMS(ctx context.Context, telphone, valiCode string) (*WriteResult, error) {
+	return callWrite(ctx, c, "/wxn/getCMS", params{
 		"telphone": telphone,
 		"valiCode": valiCode,
 	})
 }
 
 // BindPhone binds a phone number to the current openId.
-func (c *Client) BindPhone(ctx context.Context, telphone, code string) (*Result[json.RawMessage], error) {
+func (c *Client) BindPhone(ctx context.Context, telphone, code string) (*WriteResult, error) {
 	cr := c.credentials()
-	return call[json.RawMessage](ctx, c, "/wxn/bdTel", params{
+	return callWrite(ctx, c, "/wxn/bdTel", params{
 		"telphone": telphone,
 		"code":     code,
 		"openId":   cr.OpenID,
@@ -111,9 +110,9 @@ func (c *Client) BindPhone(ctx context.Context, telphone, code string) (*Result[
 }
 
 // UnbindPhone detaches the phone number from the current openId.
-func (c *Client) UnbindPhone(ctx context.Context, telphone, code string) (*Result[json.RawMessage], error) {
+func (c *Client) UnbindPhone(ctx context.Context, telphone, code string) (*WriteResult, error) {
 	cr := c.credentials()
-	return call[json.RawMessage](ctx, c, "/wxn/bdTel", params{
+	return callWrite(ctx, c, "/wxn/bdTel", params{
 		"telphone": telphone,
 		"code":     code,
 		"openId":   cr.OpenID,
@@ -147,9 +146,9 @@ type FaultReportRequest struct {
 
 // SubmitFaultReport files a fault report. ImgURL is a comma separated list of
 // uploaded image URLs.
-func (c *Client) SubmitFaultReport(ctx context.Context, req FaultReportRequest) (*Result[json.RawMessage], error) {
+func (c *Client) SubmitFaultReport(ctx context.Context, req FaultReportRequest) (*WriteResult, error) {
 	cr := c.credentials()
-	return call[json.RawMessage](ctx, c, "/wxn/faultReporting", params{
+	return callWrite(ctx, c, "/wxn/faultReporting", params{
 		"areaid":         formatInt(cr.AreaID),
 		"employeeid":     formatInt(cr.EmployeeID),
 		"imgurl":         req.ImgURL,
@@ -182,9 +181,9 @@ func (c *Client) ListSystemMessages(ctx context.Context) (*Result[[]SystemMessag
 
 // ReadMessage marks a system message as read. msgtype 2 is the system message
 // channel used by the web client.
-func (c *Client) ReadMessage(ctx context.Context, msgType int, msgID int64) (*Result[json.RawMessage], error) {
+func (c *Client) ReadMessage(ctx context.Context, msgType int, msgID int64) (*WriteResult, error) {
 	cr := c.credentials()
-	return call[json.RawMessage](ctx, c, "/wxn/read", params{
+	return callWrite(ctx, c, "/wxn/read", params{
 		"msgtype":    formatInt(int64(msgType)),
 		"msgid":      formatInt(msgID),
 		"employeeid": formatInt(cr.EmployeeID),
