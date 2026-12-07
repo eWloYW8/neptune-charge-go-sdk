@@ -13,6 +13,32 @@ fmt.Println(user.EmployeeID, float64(user.ReadyAccountMoney)/100)
 All requests use `POST` with `application/x-www-form-urlencoded` bodies against
 `http://www.szlzxn.cn`, matching the browser client.
 
+## Browser app
+
+`cmd/neptune-charge` is a self-contained web app: a Go server with the React
+frontend embedded. Build it with `make build` (runs `pnpm build`, then
+`go build`), then run:
+
+```sh
+./neptune-charge -addr :8080
+```
+
+Flags and environment variables:
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `-addr` / `NEPTUNE_ADDR` | `:8080` | listen address |
+| `-default-area-id` | `6` | prefilled areaId on the login screen |
+| `NEPTUNE_BASE_URL` | `http://www.szlzxn.cn` | upstream API root |
+| `NEPTUNE_SECURE_URL` | `https://szlzxn.cn` | upstream HTTPS root |
+| `NEPTUNE_UPLOAD_URL` | `http://szlzxn.top/wxn/uploadFile` | image host |
+| `NEPTUNE_TEXTADS_URL` | `https://szlzxn.top/ffiaccount/getTextAds` | ad slot |
+
+Credentials stay in server memory behind an `HttpOnly` session cookie, so the
+browser never stores the openId. Pages: home and charging, orders, wallet,
+cards, invoices, messages, faults, help, nearby stations with browser
+geolocation.
+
 ## Quick start
 
 ```go
