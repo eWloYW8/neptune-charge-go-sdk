@@ -190,12 +190,24 @@ export function Home() {
           title={picked.device.devname || '选择插座'}
           onClose={() => setPicked(null)}
           footer={
-            <div className="row">
-              <button className="btn block" onClick={() => setPicked(null)}>
-                取消
-              </button>
-              <button className="btn primary block" disabled={!selectedPort} onClick={startCharging}>
-                下一步
+            <div className="stack">
+              <div className="row">
+                <button className="btn block" onClick={() => setPicked(null)}>
+                  取消
+                </button>
+                <button className="btn primary block" disabled={!selectedPort} onClick={startCharging}>
+                  下一步
+                </button>
+              </div>
+              <button
+                className="btn soft block"
+                onClick={() =>
+                  navigate(
+                    `/car?devAddress=${encodeURIComponent(picked.device.devaddress)}&port=${selectedPort ?? '01'}`,
+                  )
+                }
+              >
+                新能源汽车充电
               </button>
             </div>
           }
