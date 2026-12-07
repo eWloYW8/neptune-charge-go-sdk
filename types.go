@@ -124,6 +124,7 @@ type AreaInfo struct {
 // DeviceInfo describes a charging pile or socket from /wxn/getDeviceInfo.
 type DeviceInfo struct {
 	DevAddress         string          `json:"devaddress"`
+	DeviceNo           string          `json:"deviceNo"`
 	DevName            string          `json:"devname"`
 	DevTypeID          int64           `json:"devtypeid"`
 	DevDescript        string          `json:"devdescript"`

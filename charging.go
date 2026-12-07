@@ -42,6 +42,15 @@ func (c *Client) GetDeviceInfoByNumber(ctx context.Context, number string) (*Res
 	return c.GetDeviceInfo(ctx, DeviceQuery{DevAddress: number})
 }
 
+// CarDeviceNo returns the identifier used by the car charging endpoints,
+// falling back to the device address when the server omits deviceNo.
+func (d DeviceInfo) CarDeviceNo() string {
+	if d.DeviceNo != "" {
+		return d.DeviceNo
+	}
+	return d.DevAddress
+}
+
 // GetCarPrice returns the time-of-use electricity price for a car pile.
 func (c *Client) GetCarPrice(ctx context.Context, deviceNo string) (*Result[CarPrice], error) {
 	cr := c.credentials()
