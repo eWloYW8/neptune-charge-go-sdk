@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { api, durationText, formatBegin, money, yuan } from '../api'
+import { api, durationText, endReason, formatBegin, money } from '../api'
 import { useApp } from '../state'
 import { Badge, Empty, LineChart, Loading } from '../components/ui'
 import { useApi } from '../hooks'
@@ -119,7 +119,7 @@ export function ChargingDetail() {
               <dt>结束时间</dt>
               <dd>{new Date(bill.data.data.enddt).toLocaleString()}</dd>
               <dt>结束原因</dt>
-              <dd>{bill.data.data.endtype === undefined ? '--' : `${bill.data.data.endtype}`}</dd>
+              <dd>{bill.data.data.endtype === undefined ? '--' : endReason(Number(bill.data.data.endtype))}</dd>
             </>
           ) : null}
         </dl>

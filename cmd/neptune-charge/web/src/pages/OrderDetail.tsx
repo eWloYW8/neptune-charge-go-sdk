@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   api,
+  carEndReason,
   durationText,
   endReason,
   formatBegin,
@@ -187,7 +188,7 @@ export function OrderDetail() {
           {running ? null : (
             <>
               <dt>结束原因</dt>
-              <dd>{endReason(Number(order.endtype))}</dd>
+              <dd>{(order.chargeSerialNo ? carEndReason : endReason)(Number(order.endtype))}</dd>
             </>
           )}
         </dl>

@@ -96,7 +96,80 @@ export function durationText(seconds: number | null | undefined): string {
   return `${m} 分钟`
 }
 
+// endReason renders the socket order end reason. It follows the H5 socket
+// order screen, whose code table is ordered differently from the car screen:
+// 26 is waterlogging, 39 is business hours, 41 is bluetooth and 30/31 are
+// timeout/anomaly.
 export function endReason(code: number): string {
+  switch (code) {
+    case 0:
+      return '充满结束'
+    case 1:
+      return '拔掉充电器或功率过低'
+    case 2:
+      return '过载(功率过大)'
+    case 3:
+      return '充电异常结束'
+    case 4:
+      return '计量异常结束'
+    case 5:
+      return '主动停止结束'
+    case 6:
+      return '无效订单(网络差)'
+    case 7:
+      return '时间用完结束'
+    case 8:
+      return '后台结束'
+    case 9:
+      return '无效订单(未插插座)'
+    case 10:
+      return '高温预警结束'
+    case 11:
+      return '烟雾预警结束'
+    case 12:
+      return '端口被占用'
+    case 13:
+      return '电量用完'
+    case 14:
+      return '保险丝故障'
+    case 15:
+      return '继电器故障'
+    case 16:
+      return '账号余额用完'
+    case 17:
+      return '预付金额用完'
+    case 19:
+      return '开门失败'
+    case 20:
+      return '未关门'
+    case 21:
+      return '密码开门关电'
+    case 22:
+      return '蓝牙开门关电'
+    case 23:
+      return '后台开门关电'
+    case 24:
+      return '未知开门关电'
+    case 25:
+      return '灭火器告警'
+    case 26:
+      return '水浸告警'
+    case 30:
+      return '充电超时'
+    case 31:
+      return '时间异常'
+    case 39:
+      return '营业时间已到'
+    case 41:
+      return '蓝牙充电'
+    default:
+      return `原因 ${code}`
+  }
+}
+
+// carEndReason renders the new energy order end reason, which uses a
+// different code table from socket orders.
+export function carEndReason(code: number): string {
   switch (code) {
     case 0:
       return '未知原因'
@@ -117,6 +190,8 @@ export function endReason(code: number): string {
       return '无效订单-桩启动无响应'
     case 41:
       return '蓝牙充电'
+    case 48:
+      return '停止充电桩无响应'
     case 64:
       return '主动停止结束'
     case 65:
@@ -137,6 +212,10 @@ export function endReason(code: number): string {
       return '余额不足'
     case 114:
       return '急停'
+    case 116:
+      return '温度异常'
+    case 119:
+      return '枪未插好'
     case 121:
       return '电压异常'
     case 122:
@@ -144,20 +223,14 @@ export function endReason(code: number): string {
     case 131:
     case -125:
       return '充电桩停电'
-    case 116:
-      return '温度异常'
     case 144:
       return '未知原因'
     case 160:
       return '烟雾报警'
     case 161:
       return '设备漏电'
-    case 119:
-      return '枪未插好'
     case -126:
       return '车辆禁止充电'
-    case 48:
-      return '停止充电桩无响应'
     default:
       return `原因 ${code}`
   }

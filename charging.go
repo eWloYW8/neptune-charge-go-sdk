@@ -423,69 +423,42 @@ func (c *Client) BeginChargeFromPayment(ctx context.Context, dev DeviceInfo, por
 	return c.BeginCharge(ctx, req)
 }
 
-// EndReasonCode returns the stable label key for the reason a charging
-// session ended, following the order detail screen mapping. ok is false when
-// the server sent a code the client does not describe.
+// EndReasonCode returns the label key for the reason a socket order ended,
+// following the socket order screen's code table. The car order screen uses a
+// different table; use CarEndReasonCode for rows with a chargeSerialNo.
 func (l ChargeLog) EndReasonCode() (code string, ok bool) {
-	switch l.EndType {
-	case 0:
-		return "endReason0", true // unknown
-	case 1:
-		return "endReason1", true // device number mismatch
-	case 2:
-		return "endReason2", true // gun already charging
-	case 3:
-		return "endReason3", true // equipment failure
-	case 4, 50:
-		return "endReason4", true // device offline
-	case 5:
-		return "endReason5", true // no gun inserted
-	case 10:
-		return "endReason6", true // platform shutdown
-	case 11:
-		return "endReason7", true // pile start no response
-	case 41:
-		return "endReason8", true // bluetooth charging
-	case 64:
-		return "endReason9", true // active stop
-	case 65:
-		return "endReason10", true // full
-	case 66:
-		return "endReason11", true // out of battery
-	case 67:
-		return "endReason12", true // out of money
-	case 68:
-		return "endReason13", true // out of minutes
-	case 69:
-		return "endReason14", true // card swipe stop
-	case 107:
-		return "endReason15", true // gun pulled
-	case 109:
-		return "endReason16", true // meter communication interrupted
-	case 110:
-		return "endReason17", true // insufficient balance
-	case 114:
-		return "endReason18", true // emergency stop
-	case 121:
-		return "endReason19", true // abnormal voltage
-	case 122:
-		return "endReason20", true // abnormal current
-	case 131, -125:
-		return "endReason21", true // pile outage
-	case 116:
-		return "endReason22", true // abnormal temperature
-	case 144:
-		return "endReason23", true // unknown reason
-	case 160:
-		return "endReason24", true // smoke alarm
-	case 161:
-		return "endReason25", true // equipment leakage
-	case 119:
-		return "endReason26", true // gun not inserted properly
-	case -126:
-		return "endReason27", true // vehicle charging prohibited
-	case 48:
-		return "endReason28", true // pile does not respond
+	if l.HasCarSerial() {
+		return l.CarEndReasonCode()
+	}
+	table := map[int64]string{
+		0: "reason1", 1: "reason2", 2: "reason3", 3: "reason4", 4: "reason5",
+		5: "reason6", 6: "reason7", 7: "reason8", 8: "reason9", 9: "reason10",
+		10: "reason11", 11: "reason12", 12: "reason13", 13: "reason14", 14: "reason15",
+		15: "reason16", 16: "reason17", 17: "reason18", 19: "reason19", 20: "reason20",
+		21: "reason21", 22: "reason22", 23: "reason23", 24: "reason24", 25: "reason25",
+		26: "reason29", 30: "reason27", 31: "reason28", 39: "reason30", 41: "reason26",
+	}
+	if key, found := table[l.EndType]; found {
+		return key, true
+	}
+	return fmt.Sprintf("%d", l.EndType), false
+}
+
+// CarEndReasonCode returns the label key for a new energy order, following the
+// car order screen's code table.
+func (l ChargeLog) CarEndReasonCode() (code string, ok bool) {
+	table := map[int64]string{
+		0: "endReason0", 1: "endReason1", 2: "endReason2", 3: "endReason3",
+		4: "endReason4", 50: "endReason4", 5: "endReason5", 10: "endReason6",
+		11: "endReason7", 41: "endReason8", 64: "endReason9", 65: "endReason10",
+		66: "endReason11", 67: "endReason12", 68: "endReason13", 69: "endReason14",
+		107: "endReason15", 109: "endReason16", 110: "endReason17", 114: "endReason18",
+		121: "endReason19", 122: "endReason20", 131: "endReason21", -125: "endReason21",
+		116: "endReason22", 144: "endReason23", 160: "endReason24", 161: "endReason25",
+		119: "endReason26", -126: "endReason27", 48: "endReason28",
+	}
+	if key, found := table[l.EndType]; found {
+		return key, true
 	}
 	return fmt.Sprintf("%d", l.EndType), false
 }
