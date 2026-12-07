@@ -295,19 +295,26 @@ func (l ChargeLog) HasCarSerial() bool {
 
 // PayLog is one wallet recharge row from /wxn/getWxPayLog.
 type PayLog struct {
-	EmployeeID   int64           `json:"employeeid"`
-	TotalFee     float64         `json:"totalfee"`
-	GivenFee     float64         `json:"givenfee"`
-	BeforeMoney  float64         `json:"beforemoney"`
-	AfterMoney   float64         `json:"aftermoney"`
-	RechargeWay  int64           `json:"rechargeway"`
-	RechargeType int64           `json:"rechargeType"`
-	Amount       float64         `json:"amount"`
-	DealMark     int64           `json:"dealmark"`
-	CreateDate   int64           `json:"createDate"`
-	OrderNo      string          `json:"orderNo"`
-	Term         string          `json:"term"`
-	Raw          json.RawMessage `json:"-"`
+	OrderID       string          `json:"orderid"`
+	EmployeeID    int64           `json:"employeeid"`
+	RoyaltyParams *string         `json:"royaltyparameters"`
+	RoyaltyAmount *float64        `json:"royaltyamount"`
+	TotalFee      float64         `json:"totalfee"`
+	RechargeWay   int64           `json:"rechargeway"`
+	OrderState    *string         `json:"orderstate"`
+	Body          string          `json:"body"`
+	ExterInvokeIP *string         `json:"exterinvokeip"`
+	Subject       *string         `json:"subject"`
+	GMTCreate     *int64          `json:"gmtcreate"`
+	GMTPayment    int64           `json:"gmtpayment"`
+	NotifyTime    *int64          `json:"notifytime"`
+	TradeNo       string          `json:"tradeno"`
+	BuyerEmail    *string         `json:"buyeremail"`
+	BuyerID       *string         `json:"buyerid"`
+	GivenFee      float64         `json:"givenfee"`
+	BeforeMoney   float64         `json:"beforemoney"`
+	AfterMoney    float64         `json:"aftermoney"`
+	Raw           json.RawMessage `json:"-"`
 }
 
 // CardPayLog is one physical/virtual card payment row from /wxn/getCardPayLog.
@@ -350,17 +357,19 @@ type Ecuser struct {
 
 // Station is one nearby charging pile from /wxn/getStationList.
 type Station struct {
-	DevAddress string          `json:"devaddress"`
-	DevName    string          `json:"devname"`
-	DevTypeID  int64           `json:"devtypeid"`
-	Latitude   float64         `json:"latitude"`
-	Longitude  float64         `json:"longitude"`
-	Address    string          `json:"address"`
-	Distance   float64         `json:"distance"`
-	PortSize   int64           `json:"portsize"`
-	PortStatus string          `json:"portstatur"`
-	IsUse      int64           `json:"isuse"`
-	Raw        json.RawMessage `json:"-"`
+	DevID         int64           `json:"devid"`
+	AreaID        int64           `json:"areaid"`
+	DevAddress    string          `json:"devaddress"`
+	DevTypeID     int64           `json:"devtypeid"`
+	DevName       string          `json:"devname"`
+	DevDescript   string          `json:"devdescript"`
+	Longitude     float64         `json:"longitude"`
+	Latitude      float64         `json:"latitude"`
+	DevStatus     int64           `json:"devstatus"`
+	PortStatus    string          `json:"portstatus"`
+	Distance      float64         `json:"distance"`
+	SimDevAddress string          `json:"simDevaddress"`
+	Raw           json.RawMessage `json:"-"`
 }
 
 // ServiceStation is one nearby service point from /wxn/getNearServiceList.
