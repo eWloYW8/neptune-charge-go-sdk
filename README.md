@@ -90,10 +90,24 @@ Every endpoint used by the H5 client is wrapped: `getUserInfo`, `getAreaInfo`,
 `getChargeLogByInvoices`, `getCardPayLogByInvoices`,
 `getEcuserPayByInvoices`, `getEcuserList`, `getEcuserBuyList`,
 `getEcuserByUserId`, `bdcard`, `cardcz`, `getCardInfoByCZJ`,
-`getInvoicesLog`, `getInvoiceInfo`, `getInvoiceTitles`, `addInvoiceTitle`,
-`updateInvoiceTitle`, `addInvoice`, `getInvoiceDetailsByinvoiceid`,
-`resendEmailByinvoiceid`, `getStationList`, `getNearServiceList`,
-`uploadFile`, `wechat/scanQR`, `ffiaccount/getQHJUrl`,
-`ffiaccount/getTextAds`, `VerifyCodeServlet`.
+`getInvoicesLog` (term `YYYY`), `getInvoiceInfo`, `getInvoiceTitles`,
+`addInvoiceTitle`, `updateInvoiceTitle`, `addInvoice`,
+`getInvoiceDetailsByinvoiceid`, `resendEmailByinvoiceid`, `getStationList`,
+`getNearServiceList`, `uploadFile`, `wechat/scanQR`,
+`ffiaccount/getQHJUrl`, `ffiaccount/getTextAds`, `VerifyCodeServlet`.
+
+## Behaviours worth knowing
+
+- Ledger queries take a `YYYYMM` term; invoice history takes a `YYYY` year.
+- `isChargeing` returns a slice of active sessions; an empty slice means idle.
+- `selectTewlog` returns telemetry series encoded as `{timestamp:value,...}`;
+  use `PowerLog.Power()`, `.Current()` and `.Voltage()` to decode them.
+- `getDeviceInfo` socket states come back as a `portstatur` digit string with a
+  `portSize` length; `DeviceInfo.Ports()` applies the device-type specific
+  fault rules.
+- `uploadFile` returns the stored file name, which is what the client submits
+  in the `imgurl` field of a fault report.
+- `getCMS` requires the session cookie set by `VerifyCodeServlet`; the client
+  keeps its own cookie jar and `Captcha` primes it.
 
 MIT licensed.
