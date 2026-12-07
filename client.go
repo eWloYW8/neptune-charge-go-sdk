@@ -245,9 +245,18 @@ func (c *Client) postForm(ctx context.Context, path string, p params) (*Envelope
 	}
 	var env Envelope
 	if err := decodeJSON([]byte(trimmed), &env); err != nil {
-		return nil, &APIError{StatusCode: resp.StatusCode, Body: trimmed, Err: err}
+		return nil, &APIError{StatusCode: resp.StatusCode, Body: trimErrorBody(trimmed), Err: err}
 	}
 	return &env, nil
+}
+
+// trimErrorBody keeps non-JSON server pages short enough to read in an error.
+func trimErrorBody(body string) string {
+	body = strings.TrimSpace(body)
+	if len(body) > 300 {
+		return body[:300] + "..."
+	}
+	return body
 }
 
 // get performs a GET with the configured headers.
