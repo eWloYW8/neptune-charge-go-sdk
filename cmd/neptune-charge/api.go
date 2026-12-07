@@ -98,6 +98,12 @@ func writeOf(res *neptune.WriteResult) resultPayload {
 	return p
 }
 
+// scalarOf exposes a string obj payload under data, which endpoints such as
+// car/start_result use to return the charge serial number.
+func scalarOf[T any](res *neptune.Result[T]) resultPayload {
+	return resultPayload{Success: res.Success, Msg: res.Msg, Data: res.Obj}
+}
+
 // handleErr maps errors to HTTP responses.
 func handleErr(w http.ResponseWriter, err error) {
 	var apiErr *neptune.APIError

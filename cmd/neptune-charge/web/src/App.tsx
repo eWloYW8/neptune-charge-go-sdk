@@ -2,9 +2,11 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { Home } from './pages/Home'
 import { Charge } from './pages/Charge'
+import { DevicePage } from './pages/Device'
 import { CarCharging } from './pages/CarCharging'
 import { ChargingDetail } from './pages/ChargingDetail'
 import { Orders } from './pages/Orders'
+import { OrderDetail } from './pages/OrderDetail'
 import { Wallet, Refund } from './pages/Wallet'
 import { Cards, CardRecharge } from './pages/Cards'
 import { Invoices, InvoiceTitles } from './pages/Invoices'
@@ -24,11 +26,12 @@ export function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Home />} />
+        <Route path="device" element={<DevicePage />} />
         <Route path="charge" element={<Charge />} />
         <Route path="car" element={<CarCharging />} />
         <Route path="charging/:beginDate" element={<ChargingDetail />} />
         <Route path="orders" element={<Orders />} />
-        <Route path="orders/:beginDate" element={<Orders />} />
+        <Route path="orders/:beginDate" element={<OrderDetail />} />
         <Route path="wallet" element={<Wallet />} />
         <Route path="wallet/refund" element={<Refund />} />
         <Route path="wallet/cards" element={<Cards />} />

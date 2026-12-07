@@ -56,6 +56,7 @@ func (a *app) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/recharge", a.withSession(a.handleRecharge))
 	mux.HandleFunc("POST /api/recharge/card", a.withSession(a.handleCardRecharge))
 	mux.HandleFunc("POST /api/recharge/ecuser", a.withSession(a.handleEcuserRecharge))
+	mux.HandleFunc("POST /api/recharge/bound-card", a.withSession(a.handleBoundCardRecharge))
 
 	mux.HandleFunc("GET /api/cards", a.withSession(a.handleCardList))
 	mux.HandleFunc("GET /api/cards/buy", a.withSession(a.handleCardBuyList))

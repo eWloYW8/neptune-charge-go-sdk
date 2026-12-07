@@ -85,9 +85,9 @@ func (c *Client) StartCarCharging(ctx context.Context, req CarStartRequest) (*Re
 }
 
 // CarStartResult polls whether the car charging session has started.
-func (c *Client) CarStartResult(ctx context.Context, chargeSerialNo string) (*WriteResult, error) {
+func (c *Client) CarStartResult(ctx context.Context, chargeSerialNo string) (*Result[string], error) {
 	cr := c.credentials()
-	return callWrite(ctx, c, "/wxn/car/start_result", params{
+	return call[string](ctx, c, "/wxn/car/start_result", params{
 		"employeeId":     formatInt(cr.EmployeeID),
 		"areaId":         formatInt(cr.AreaID),
 		"chargeSerialNo": chargeSerialNo,

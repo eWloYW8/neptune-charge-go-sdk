@@ -5,7 +5,7 @@ import { useApp } from '../state'
 import { Badge, Empty, Field, Loading } from '../components/ui'
 import { useApi } from '../hooks'
 import type { CardView, ChargingOptions, DeviceInfo } from '../types'
-import { PortGrid } from './Home'
+import { PortGrid } from '../components/ui'
 
 interface ChecksResponse {
   success: boolean
@@ -22,6 +22,27 @@ interface PortsResponse {
   msg: string
   device: DeviceInfo
   ports: Parameters<typeof PortGrid>[0]['ports']
+}
+
+// waitForSession polls isChargeing until the given socket appears as an active
+// session, mirroring the H5 beginCharge retry loop.
+async function waitForSession(devAddress: string, port: string, timeoutMs = 90_000) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    await new Promise((r) => window.setTimeout(r, 6000))
+    try {
+      const res = await api.get<{ sessions: { devaddress: string; devport: string; begindt: string; chargeSerialNo: string }[] }>(
+        '/api/charging/status',
+      )
+      const hit = (res.sessions ?? []).find(
+        (s) => s.devaddress === devAddress && s.devport === port,
+      )
+      if (hit) return hit
+    } catch {
+      // keep polling until the deadline
+    }
+  }
+  return null
 }
 
 const MODE_LABEL: Record<string, string> = {
@@ -133,11 +154,19 @@ export function Charge() {
         toast(res.msg || '启动失败', 'error')
         return
       }
-      toast('已下发起启动指令，正在等待充电桩响应')
+      toast('启动指令已下发，正在等待充电桩响应…')
+      // Poll the active sessions until the device reports the real order so the
+      // detail page uses the server-issued begindt rather than a local guess.
+      const started = await waitForSession(device.devaddress, port)
       await refreshSnapshot()
-      navigate(
-        `/charging/${encodeURIComponent(new Date().toISOString())}?devAddress=${encodeURIComponent(device.devaddress)}&port=${port}`,
-      )
+      if (started) {
+        navigate(
+          `/charging/${encodeURIComponent(started.begindt)}?devAddress=${encodeURIComponent(started.devaddress)}&port=${started.devport}`,
+        )
+      } else {
+        toast('充电桩响应超时，请在首页查看订单状态', 'error')
+        navigate('/')
+      }
     } catch (err) {
       toast(err instanceof Error ? err.message : '启动失败', 'error')
     } finally {

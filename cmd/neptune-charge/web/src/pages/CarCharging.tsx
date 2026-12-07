@@ -36,6 +36,23 @@ interface CarPower {
   chargetime: number
 }
 
+// waitForCarStart polls car/start_result until the pile confirms the session.
+async function waitForCarStart(serial: string, timeoutMs = 90_000): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    await new Promise((r) => window.setTimeout(r, 5000))
+    try {
+      const res = await api.get<{ success: boolean; data: unknown }>(
+        `/api/car/result?chargeSerialNo=${encodeURIComponent(serial)}`,
+      )
+      if (res.success) return true
+    } catch {
+      // keep polling
+    }
+  }
+  return false
+}
+
 const PERIODS = [
   { key: 'jian', label: '尖', color: '#dc2626' },
   { key: 'feng', label: '峰', color: '#ea580c' },
@@ -83,6 +100,11 @@ export function CarCharging() {
         toast(res.msg || '启动失败', 'error')
         return
       }
+      const started = await waitForCarStart(res.data)
+      if (!started) {
+        toast('充电桩未响应启动指令，请稍后在订单页查看', 'error')
+        return
+      }
       setSession({
         deviceNo: device.data?.data?.deviceNo || devAddress,
         portNo: port,
@@ -90,7 +112,7 @@ export function CarCharging() {
         userId: cardId,
         chargeSerialNo: res.data,
       })
-      toast('启动指令已下发，等待充电桩响应')
+      toast('充电已启动')
     } catch (err) {
       toast(err instanceof Error ? err.message : '启动失败', 'error')
     } finally {

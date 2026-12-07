@@ -4,7 +4,7 @@ import { api, cardKindLabel, formatDate, money } from '../api'
 import { useApp } from '../state'
 import { Badge, Empty, Field, Loading, Modal } from '../components/ui'
 import { useApi } from '../hooks'
-import type { CardView, PhysicalCardInfo, Result } from '../types'
+import type { CardView, PayParams, PhysicalCardInfo, Result } from '../types'
 
 export function Cards() {
   const [search] = useSearchParams()
@@ -307,11 +307,23 @@ export function CZJReader() {
 
 export function CardRecharge() {
   const [search] = useSearchParams()
-  const cardNo = search.get('cardNo') ?? ''
+  const initialCardNo = search.get('cardNo') ?? ''
   const area = useApi<Result<{ recharge1: number; recharge2: number; recharge3: number; recharge4: number; recharge5: number; give1: number; give2: number; give3: number; give4: number; give5: number }>>('/api/areas?type=2')
-  const { toast } = useApp()
+  const { toast, snapshot, refreshSnapshot } = useApp()
+  const [section, setSection] = useState<'bound' | 'czj'>('bound')
   const [amount, setAmount] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
+
+  // Bound card state: read the card through /wxn/cardcz.
+  const [boundNo, setBoundNo] = useState(initialCardNo || snapshot?.user.cardNo || '')
+  const [cardInfo, setCardInfo] = useState<PhysicalCardInfo | null>(null)
+  const [cardState, setCardState] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle')
+  const [cardError, setCardError] = useState<string | null>(null)
+
+  // CZJ machine state: read through /wxn/getCardInfoByCZJ.
+  const [czjAddress, setCzjAddress] = useState('')
+  const [czjInfo, setCzjInfo] = useState<{ cardNo: string; balance: number; decoded: boolean; raw: string } | null>(null)
+  const [czjBusy, setCzjBusy] = useState(false)
 
   const options = area.data?.data
   const amounts = options
@@ -324,22 +336,65 @@ export function CardRecharge() {
       ].filter((x) => x.value > 0)
     : []
 
-  const submit = async () => {
-    if (!amount) return
+  const readBound = async () => {
+    if (!boundNo.trim()) return
+    setCardState('loading')
+    setCardError(null)
+    try {
+      const res = await api.get<Result<PhysicalCardInfo>>(`/api/cards/physical?cardNo=${encodeURIComponent(boundNo.trim())}`)
+      if (!res.success) {
+        setCardState('error')
+        setCardError(res.msg || '读卡失败')
+        return
+      }
+      if (res.data.carState === 2) {
+        setCardState('error')
+        setCardError('卡片已挂失')
+        return
+      }
+      setCardInfo(res.data)
+      setCardState('ok')
+    } catch (err) {
+      setCardState('error')
+      setCardError(err instanceof Error ? err.message : '读卡失败')
+    }
+  }
+
+  useEffect(() => {
+    if (boundNo) readBound()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const readCZJ = async () => {
+    if (!czjAddress.trim()) return
+    setCzjBusy(true)
+    try {
+      const res = await api.get<{ success: boolean; msg: string; cardNo: string; balance: number; decoded: boolean; raw: string }>(
+        `/api/devices/card-czj?devAddress=${encodeURIComponent(czjAddress.trim())}`,
+      )
+      setCzjInfo(res)
+      if (!res.success) toast(res.msg || '读卡失败', 'error')
+    } catch (err) {
+      toast(err instanceof Error ? err.message : '读卡失败', 'error')
+    } finally {
+      setCzjBusy(false)
+    }
+  }
+
+  const rechargeBound = async () => {
+    if (!amount || !cardInfo) return
     setBusy(true)
     try {
-      const give = amounts.find((a) => a.value === amount)?.give ?? 0
-      const res = await api.post<{ success: boolean; msg: string }>('/api/recharge/card', {
+      const res = await api.post<{ success: boolean; msg: string; pay: PayParams }>('/api/recharge/bound-card', {
         totalFee: amount,
-        givenFee: give,
-        cardNo,
-        devAddress: '',
+        cardId: cardInfo.cardNo || cardInfo.carNo,
       })
       if (!res.success) {
         toast(res.msg || '充值失败', 'error')
         return
       }
-      toast('已创建实体卡充值订单')
+      toast('已创建实体卡充值订单；微信支付需在微信内置浏览器中完成')
+      await refreshSnapshot()
     } catch (err) {
       toast(err instanceof Error ? err.message : '充值失败', 'error')
     } finally {
@@ -347,22 +402,109 @@ export function CardRecharge() {
     }
   }
 
+  const rechargeCZJ = async () => {
+    if (!amount || !czjInfo?.decoded) return
+    setBusy(true)
+    try {
+      const give = amounts.find((a) => a.value === amount)?.give ?? 0
+      const res = await api.post<{ success: boolean; msg: string; pay: PayParams }>('/api/recharge/card', {
+        totalFee: amount,
+        givenFee: give,
+        cardNo: czjInfo.cardNo,
+        devAddress: czjAddress.trim(),
+      })
+      if (!res.success) {
+        toast(res.msg || '充值失败', 'error')
+        return
+      }
+      toast('已创建充值机充值订单；微信支付需在微信内置浏览器中完成')
+    } catch (err) {
+      toast(err instanceof Error ? err.message : '充值失败', 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const currentCardNo = section === 'bound' ? (cardInfo?.cardNo || cardInfo?.carNo || boundNo) : czjInfo?.cardNo
+  const submit = section === 'bound' ? rechargeBound : rechargeCZJ
+  const canSubmit = Boolean(amount) && (section === 'bound' ? Boolean(cardInfo) : Boolean(czjInfo?.decoded))
+
   return (
     <>
       <section className="card">
-        <div className="small muted">实体卡</div>
-        <div style={{ fontWeight: 600 }}>{cardNo || '未指定卡号'}</div>
+        <div className="seg">
+          <button type="button" className={section === 'bound' ? 'active' : ''} onClick={() => setSection('bound')}>
+            绑定卡充值
+          </button>
+          <button type="button" className={section === 'czj' ? 'active' : ''} onClick={() => setSection('czj')}>
+            充值机充值
+          </button>
+        </div>
       </section>
+
+      {section === 'bound' ? (
+        <section className="card">
+          <div className="card-title">读卡</div>
+          <div className="row">
+            <input className="input mono" value={boundNo} onChange={(e) => setBoundNo(e.target.value)} placeholder="实体卡卡号" />
+            <button className="btn primary" disabled={cardState === 'loading'} onClick={readBound}>
+              {cardState === 'loading' ? '读卡中' : '读卡'}
+            </button>
+          </div>
+          {cardState === 'error' && (
+            <div className="small" style={{ color: 'var(--danger)', marginTop: 8 }}>{cardError}</div>
+          )}
+          {cardState === 'ok' && cardInfo && (
+            <dl className="kv" style={{ marginTop: 10 }}>
+              <dt>卡号</dt>
+              <dd className="mono">{cardInfo.carNo || cardInfo.cardNo}</dd>
+              <dt>余额</dt>
+              <dd className="mono">¥{money(Number(cardInfo.balance))}</dd>
+            </dl>
+          )}
+        </section>
+      ) : (
+        <section className="card">
+          <div className="card-title">充值机读卡</div>
+          <div className="row">
+            <input className="input mono" value={czjAddress} onChange={(e) => setCzjAddress(e.target.value)} placeholder="充值机设备号" />
+            <button className="btn primary" disabled={czjBusy} onClick={readCZJ}>
+              {czjBusy ? '读卡中' : '读卡'}
+            </button>
+          </div>
+          {czjInfo && (
+            <dl className="kv" style={{ marginTop: 10 }}>
+              <dt>卡号</dt>
+              <dd className="mono">{czjInfo.decoded ? czjInfo.cardNo : czjInfo.raw || '--'}</dd>
+              {czjInfo.decoded && (
+                <>
+                  <dt>余额</dt>
+                  <dd className="mono">¥{money(czjInfo.balance)}</dd>
+                </>
+              )}
+            </dl>
+          )}
+        </section>
+      )}
+
       <section className="card">
+        <div className="card-title">选择充值金额</div>
+        {area.loading && <Loading />}
         <div className="row" style={{ flexWrap: 'wrap' }}>
           {amounts.map((a) => (
             <button key={a.value} className={`btn ${amount === a.value ? 'primary' : ''}`} onClick={() => setAmount(a.value)}>
               ¥{a.value}
+              {a.give > 0 && <span className="small"> 送 ¥{a.give}</span>}
             </button>
           ))}
         </div>
-        <button className="btn primary block" style={{ marginTop: 12 }} disabled={busy || !amount} onClick={submit}>
-          {busy ? '下单中…' : '充值'}
+        <div className="divider" />
+        <div className="row between small muted">
+          <span>充值卡号</span>
+          <span className="mono">{currentCardNo || '--'}</span>
+        </div>
+        <button className="btn primary block" style={{ marginTop: 12 }} disabled={busy || !canSubmit || !amount} onClick={submit}>
+          {busy ? '下单中…' : amount ? `充值 ¥${amount}` : '请选择金额'}
         </button>
       </section>
     </>

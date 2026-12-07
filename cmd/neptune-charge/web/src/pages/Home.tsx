@@ -1,30 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { api, durationText, formatBegin, money } from '../api'
+import { durationText, formatBegin, money } from '../api'
 import { useApp } from '../state'
-import { Badge, Empty, Loading, Modal } from '../components/ui'
+import { Badge, Empty, Loading } from '../components/ui'
 import { useApi } from '../hooks'
-import type {
-  ChargeLog,
-  ChargingSession,
-  PortView,
-  PortsResponse,
-  SessionSnapshot,
-} from '../types'
-
-interface ResolveResponse {
-  success: boolean
-  msg: string
-  data: { devaddress: string; port: string }
-}
+import type { ChargeLog, ChargingSession } from '../types'
+import { ScanModal, extractDevAddress } from './Scan'
 
 export function Home() {
   const { snapshot, refreshSnapshot, toast } = useApp()
   const navigate = useNavigate()
   const [address, setAddress] = useState('')
-  const [resolving, setResolving] = useState(false)
-  const [picked, setPicked] = useState<PortsResponse | null>(null)
-  const [selectedPort, setSelectedPort] = useState<string | null>(null)
+  const [scanning, setScanning] = useState(false)
 
   const active = snapshot?.activeCharges ?? []
   const user = snapshot?.user
@@ -37,37 +24,14 @@ export function Home() {
 
   const recent = (orders.data?.orders ?? []).slice(0, 3)
 
-  const openDevice = async (addr: string) => {
-    setResolving(true)
-    try {
-      const resolved = await api.get<ResolveResponse>(
-        `/api/devices/resolve?devAddress=${encodeURIComponent(addr)}`,
-      )
-      if (!resolved.success) {
-        toast(resolved.msg || '设备不存在', 'error')
-        return
-      }
-      const deviceAddr = resolved.data.devaddress
-      const ports = await api.get<PortsResponse>(`/api/devices/ports?devAddress=${encodeURIComponent(deviceAddr)}`)
-      setPicked(ports)
-      const preferred = resolved.data.port !== '00' ? resolved.data.port : ports.ports.find((p) => p.idle)?.number
-      setSelectedPort(preferred ?? null)
-    } catch (err) {
-      toast(err instanceof Error ? err.message : '加载设备失败', 'error')
-    } finally {
-      setResolving(false)
-    }
-  }
-
-  const submitAddress = async (e: React.FormEvent) => {
+  const submitAddress = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!address.trim()) return
-    await openDevice(address.trim())
-  }
-
-  const startCharging = () => {
-    if (!picked || !selectedPort) return
-    navigate(`/charge?devAddress=${encodeURIComponent(picked.device.devaddress)}&port=${selectedPort}`)
+    const addr = extractDevAddress(address)
+    if (!addr) {
+      toast('请输入设备号或扫描二维码', 'error')
+      return
+    }
+    navigate(`/device?devAddress=${encodeURIComponent(addr)}`)
   }
 
   return (
@@ -106,22 +70,22 @@ export function Home() {
       )}
 
       <section className="card">
-        <div className="card-title">扫码 / 输入设备号</div>
-        <form className="row" onSubmit={submitAddress}>
+        <div className="card-title">扫码或输入设备号</div>
+        <button className="btn primary block" onClick={() => setScanning(true)}>
+          扫码充电
+        </button>
+        <form className="row" style={{ marginTop: 10 }} onSubmit={submitAddress}>
           <input
             className="input mono"
             value={address}
             onChange={(e) => setAddress(e.target.value)}
-            placeholder="设备地址或 14/16 位设备号"
+            placeholder="设备号"
             inputMode="numeric"
           />
-          <button className="btn primary" disabled={resolving || !address.trim()}>
-            {resolving ? '查询中' : '查询'}
+          <button className="btn" disabled={!address.trim()}>
+            查询
           </button>
         </form>
-        <p className="small muted" style={{ margin: '10px 0 0' }}>
-          可用手机相机扫描充电桩二维码获得设备地址。
-        </p>
       </section>
 
       <section className="tiles">
@@ -172,52 +136,24 @@ export function Home() {
           {orders.loading && <Loading />}
           {!orders.loading && recent.length === 0 && <Empty>暂无订单</Empty>}
           {recent.map((o) => (
-            <Link key={`${o.devaddress}-${o.devport}-${o.begindt}`} className="list-item" to={`/orders/${encodeURIComponent(o.begindt)}?devAddress=${o.devaddress}&port=${o.devport}&dealMark=${o.dealmark}`}>
+            <Link
+              key={`${o.devaddress}-${o.devport}-${o.begindt}`}
+              className="list-item"
+              to={`/orders/${encodeURIComponent(String(o.begindt))}?devAddress=${o.devaddress}&port=${o.devport}&dealMark=${o.dealmark}&order=${encodeURIComponent(JSON.stringify(o))}`}
+            >
               <div className="grow">
                 <div style={{ fontWeight: 600 }}>{o.name || `设备 ${o.devaddress}`}</div>
                 <div className="small muted">
-                  {formatBegin(o.begindt)} · {durationText(o.chargetime)}
+                  {formatBegin(String(o.begindt))} · {durationText(Number(o.chargetime))}
                 </div>
               </div>
-              <div className="mono">¥{money(o.consumemoney)}</div>
+              <div className="mono">¥{money(Number(o.consumemoney))}</div>
             </Link>
           ))}
         </div>
       </section>
 
-      {picked && (
-        <Modal
-          title={picked.device.devname || '选择插座'}
-          onClose={() => setPicked(null)}
-          footer={
-            <div className="stack">
-              <div className="row">
-                <button className="btn block" onClick={() => setPicked(null)}>
-                  取消
-                </button>
-                <button className="btn primary block" disabled={!selectedPort} onClick={startCharging}>
-                  下一步
-                </button>
-              </div>
-              <button
-                className="btn soft block"
-                onClick={() =>
-                  navigate(
-                    `/car?devAddress=${encodeURIComponent(picked.device.devaddress)}&port=${selectedPort ?? '01'}`,
-                  )
-                }
-              >
-                新能源汽车充电
-              </button>
-            </div>
-          }
-        >
-          <div className="small muted">
-            {picked.device.devdescript} · {picked.device.workTime || '全天'}
-          </div>
-          <PortGrid ports={picked.ports} selected={selectedPort} onSelect={setSelectedPort} />
-        </Modal>
-      )}
+      {scanning && <ScanModal onClose={() => setScanning(false)} />}
     </>
   )
 }
@@ -226,55 +162,21 @@ function ActiveSession({ session }: { session: ChargingSession }) {
   return (
     <Link
       className="list-item"
-      to={`/charging/${encodeURIComponent(session.begindt)}?devAddress=${session.devaddress}&port=${session.devport}&serial=${encodeURIComponent(session.chargeSerialNo ?? '')}`}
+      to={`/charging/${encodeURIComponent(session.begindt)}?devAddress=${session.devaddress}&port=${session.devport}`}
     >
       <div className="grow">
         <div style={{ fontWeight: 600 }}>
           设备 {session.devaddress} · 插口 {session.devport}
         </div>
-        <div className="small muted">
-          开始于 {formatBegin(session.begindt)}
-          {session.chargeSerialNo ? ` · 订单 ${session.chargeSerialNo}` : ''}
-        </div>
+        <div className="small muted">开始于 {formatBegin(session.begindt)}</div>
       </div>
       <Badge kind="ok">充电中</Badge>
     </Link>
   )
 }
 
-export function PortGrid({
-  ports,
-  selected,
-  onSelect,
-}: {
-  ports: PortView[]
-  selected: string | null
-  onSelect: (p: string) => void
-}) {
-  const sorted = useMemo(() => ports, [ports])
-  return (
-    <div className="ports">
-      {sorted.map((p) => {
-        const cls = p.idle ? 'idle' : p.inUse ? 'inuse' : p.fault ? 'fault' : ''
-        const disabled = !p.idle
-        return (
-          <button
-            key={p.number}
-            type="button"
-            disabled={disabled}
-            onClick={() => onSelect(p.number)}
-            className={`port ${cls}${selected === p.number ? ' selected' : ''}`}
-          >
-            <strong>{p.number}</strong>
-            {p.idle ? '空闲' : p.stored ? '已充满' : p.inUse ? '充电中' : p.fault ? '故障' : '不可用'}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
-export function useSnapshotRefresh(): SessionSnapshot | null {
+// useSnapshotRefresh is kept for callers that need the latest snapshot value.
+export function useSnapshotRefresh() {
   const { snapshot } = useApp()
-  return snapshot
+  return useMemo(() => snapshot, [snapshot])
 }

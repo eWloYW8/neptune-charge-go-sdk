@@ -127,6 +127,29 @@ func (a *app) handleCardRecharge(w http.ResponseWriter, r *http.Request, sess *s
 	writeJSON(w, http.StatusOK, toPayParams(res))
 }
 
+// handleBoundCardRecharge recharges a card already bound to the account; the
+// server bills through ordersSubmitC with the card user id.
+func (a *app) handleBoundCardRecharge(w http.ResponseWriter, r *http.Request, sess *session, c *neptune.Client) {
+	var req struct {
+		TotalFee float64 `json:"totalFee"`
+		CardID   string  `json:"cardId"`
+	}
+	if err := decodeBody(r, &req); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid body")
+		return
+	}
+	if req.TotalFee <= 0 || req.CardID == "" {
+		writeErr(w, http.StatusBadRequest, "totalFee and cardId are required")
+		return
+	}
+	res, err := c.OrdersSubmitCardBalance(r.Context(), req.TotalFee, req.CardID)
+	if err != nil {
+		handleErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, toPayParams(res))
+}
+
 func (a *app) handleEcuserRecharge(w http.ResponseWriter, r *http.Request, sess *session, c *neptune.Client) {
 	var req struct {
 		DevAddress string `json:"devAddress"`

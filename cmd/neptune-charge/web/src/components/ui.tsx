@@ -127,3 +127,54 @@ export function LineChart({
     </div>
   )
 }
+
+export interface PortView {
+  number: string
+  state: number
+  idle: boolean
+  inUse: boolean
+  fault: boolean
+  faultMetering: boolean
+  faultFuse: boolean
+  faultRelay: boolean
+  stored: boolean
+}
+
+export function PortGrid({
+  ports,
+  selected,
+  onSelect,
+}: {
+  ports: PortView[]
+  selected: string | null
+  onSelect: (p: string) => void
+}) {
+  return (
+    <div className="ports">
+      {ports.map((p) => {
+        const cls = p.idle ? 'idle' : p.inUse ? 'inuse' : p.fault ? 'fault' : ''
+        const label = p.idle
+          ? '空闲'
+          : p.stored
+            ? '已充满'
+            : p.inUse
+              ? '充电中'
+              : p.fault
+                ? '故障'
+                : '不可用'
+        return (
+          <button
+            key={p.number}
+            type="button"
+            disabled={!p.idle}
+            onClick={() => onSelect(p.number)}
+            className={`port ${cls}${selected === p.number ? ' selected' : ''}`}
+          >
+            <strong>{p.number}</strong>
+            {label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}

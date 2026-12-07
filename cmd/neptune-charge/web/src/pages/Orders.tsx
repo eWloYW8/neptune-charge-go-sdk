@@ -106,7 +106,7 @@ export function Orders() {
             <Link
               key={`${o.devaddress}-${o.devport}-${o.begindt}`}
               className="list-item"
-              to={`/orders/${encodeURIComponent(o.begindt)}?devAddress=${o.devaddress}&port=${o.devport}&dealMark=${o.dealmark}`}
+              to={`/orders/${encodeURIComponent(String(o.begindt))}?devAddress=${o.devaddress}&port=${o.devport}&dealMark=${o.dealmark}&order=${encodeURIComponent(JSON.stringify(o))}`}
             >
               <div className="grow">
                 <div className="row between">
@@ -125,36 +125,3 @@ export function Orders() {
     </>
   )
 }
-
-export function OrderDetail() {
-  const [search] = useSearchParams()
-  const devAddress = search.get('devAddress') ?? ''
-  const port = search.get('port') ?? ''
-  const [beginDate] = window.location.pathname.split('/').slice(-1)
-
-  const power = useApi<{ power: { t: number; v: number }[] }>(
-    `/api/charging/power?devAddress=${encodeURIComponent(devAddress)}&port=${encodeURIComponent(port)}&beginDate=${encodeURIComponent(beginDate)}&dealMark=${search.get('dealMark') ?? 0}`,
-  )
-
-  return (
-    <>
-      <section className="card">
-        <dl className="kv">
-          <dt>设备</dt>
-          <dd>{devAddress}</dd>
-          <dt>插口</dt>
-          <dd>{port}</dd>
-          <dt>开始时间</dt>
-          <dd>{formatBegin(beginDate)}</dd>
-        </dl>
-      </section>
-      <section className="card">
-        <div className="card-title">功率曲线</div>
-        {power.loading && <Loading />}
-        {!power.loading && (!power.data || power.data.power.length === 0) && <Empty>暂无曲线数据</Empty>}
-      </section>
-    </>
-  )
-}
-
-export { endReason }

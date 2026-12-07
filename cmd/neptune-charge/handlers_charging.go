@@ -422,7 +422,7 @@ func (a *app) handleCarStartResult(w http.ResponseWriter, r *http.Request, sess 
 		handleErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, writeOf(res))
+	writeJSON(w, http.StatusOK, scalarOf(res))
 }
 
 func (a *app) handleCarBill(w http.ResponseWriter, r *http.Request, sess *session, c *neptune.Client) {
