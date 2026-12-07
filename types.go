@@ -218,7 +218,8 @@ type ChargeLog struct {
 	ServiceChargeL     float64         `json:"serviceCharge_l"`
 	Power              float64         `json:"power"`
 	ChargeTime         int64           `json:"chargetime"`
-	ConsumeType        string          `json:"consumeType"`
+	ConsumeType        int64           `json:"consumeType"`
+	DealMark           int64           `json:"dealmark"`
 	StorageFee         float64         `json:"storageFee"`
 	StorageTime        int64           `json:"storageTime"`
 	StorageState       int64           `json:"storageState"`

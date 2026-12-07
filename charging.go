@@ -266,3 +266,38 @@ func firstNonEmpty(values ...string) string {
 	}
 	return ""
 }
+
+// OrderDetailKind describes which detail view the web client opens for an
+// order row.
+type OrderDetailKind int
+
+const (
+	// OrderDetailSocket is a socket-based charging order.
+	OrderDetailSocket OrderDetailKind = iota
+	// OrderDetailCar is a new-energy car charging order.
+	OrderDetailCar
+	// OrderDetailPhysicalCard is a physical IC card order.
+	OrderDetailPhysicalCard
+)
+
+// DetailKind maps a /wxn/getChargeLog row to the detail view the web client
+// navigates to.
+func (log ChargeLog) DetailKind() OrderDetailKind {
+	if log.ChargeSerialNo != "" {
+		return OrderDetailCar
+	}
+	if log.ConsumeType == 2 {
+		return OrderDetailPhysicalCard
+	}
+	return OrderDetailSocket
+}
+
+// GetSocketOrderBill returns the socket order bill for a log row.
+func (c *Client) GetSocketOrderBill(ctx context.Context, log ChargeLog) (*Result[BillInfo], error) {
+	return c.SelectBill(ctx, log.DevAddress, log.DevPort, log.BeginDate)
+}
+
+// GetPowerLog returns the per-slot power log for a socket order.
+func (c *Client) GetPowerLog(ctx context.Context, log ChargeLog) (*Result[[]PowerLog], error) {
+	return c.SelectTewLog(ctx, log.DevAddress, log.DevPort, log.BeginDate, int(log.DealMark))
+}
