@@ -620,11 +620,6 @@ type WalletPayResult struct {
 	Raw       json.RawMessage `json:"-"`
 }
 
-// UploadedFile is one uploaded image from /wxn/uploadFile.
-type UploadedFile struct {
-	URL string `json:"url"`
-}
-
 // TextAd is the text advertisement payload from /ffiaccount/getTextAds.
 type TextAd struct {
 	ParkID  string          `json:"parkId"`
