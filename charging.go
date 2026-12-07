@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 )
 
 var errMissingEmployeeID = errors.New("neptune: server did not return an employee id")
@@ -317,4 +318,71 @@ func (c *Client) GetSocketOrderBill(ctx context.Context, log ChargeLog) (*Result
 // GetPowerLog returns the per-slot power log for a socket order.
 func (c *Client) GetPowerLog(ctx context.Context, log ChargeLog) (*Result[PowerLog], error) {
 	return c.SelectTewLog(ctx, log.DevAddress, log.DevPort, log.BeginDate, int(log.DealMark))
+}
+
+// ChargingPollOptions controls the beginCharge retry loop.
+type ChargingPollOptions struct {
+	// Interval between attempts. The web client uses POWERON, 6 seconds.
+	Interval time.Duration
+	// MaxAttempts defaults to 16, or 23 for cabinet devices.
+	MaxAttempts int
+	// Cabinet selects the cabinet retry budget.
+	Cabinet bool
+	// OnAttempt is called after each attempt with the attempt number and the
+	// current result.
+	OnAttempt func(attempt int, res *Result[string])
+}
+
+// StartChargingThenPoll opens the socket with BeginCharge and retries with the
+// returned msgflag until the server reports success, mirroring the web
+// client's charging screen. A nil result means the attempt budget ran out.
+func (c *Client) StartChargingThenPoll(ctx context.Context, req BeginChargeRequest, opts ChargingPollOptions) (*Result[string], error) {
+	res, err := c.BeginCharge(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	interval := opts.Interval
+	if interval <= 0 {
+		interval = 6 * time.Second
+	}
+	maxAttempts := opts.MaxAttempts
+	if maxAttempts <= 0 {
+		if opts.Cabinet {
+			maxAttempts = 23
+		} else {
+			maxAttempts = 16
+		}
+	}
+	if opts.OnAttempt != nil {
+		opts.OnAttempt(0, res)
+	}
+	if res.Success {
+		return res, nil
+	}
+	msgFlag := res.Obj
+	if msgFlag == "" {
+		return res, &ServiceError{Message: firstNonEmpty(res.Msg, "charging did not start")}
+	}
+	for attempt := 1; attempt < maxAttempts; attempt++ {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(interval):
+		}
+		req.MsgFlag = msgFlag
+		res, err = c.BeginCharge(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		if opts.OnAttempt != nil {
+			opts.OnAttempt(attempt, res)
+		}
+		if res.Success {
+			return res, nil
+		}
+		if msgFlag == "" {
+			return res, &ServiceError{Message: firstNonEmpty(res.Msg, "charging did not start")}
+		}
+	}
+	return nil, &ServiceError{Message: "charging did not start within the attempt budget"}
 }
