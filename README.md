@@ -1,0 +1,99 @@
+# neptune-charge-go-sdk
+
+Go SDK for the Neptune charging platform H5 API. Credentials are the
+`openId` and `areaId` values carried by the WeChat entry URL; `employeeId` is
+resolved automatically when it is not supplied.
+
+```go
+c := neptune.New(openID, areaID, 0)
+user, err := c.Login(ctx)
+fmt.Println(user.EmployeeID, float64(user.ReadyAccountMoney)/100)
+```
+
+All requests use `POST` with `application/x-www-form-urlencoded` bodies against
+`http://www.szlzxn.cn`, matching the browser client.
+
+## Quick start
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	neptune "github.com/eWloYW8/neptune-charge-go-sdk"
+)
+
+func main() {
+	c := neptune.New("oXXXX", 6, 0, neptune.WithTimeout(15*time.Second))
+	ctx := context.Background()
+
+	sess, err := c.LoadSession(ctx)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("employeeId=%d balance=%.2f refundable=%.2f\n",
+		sess.User.EmployeeID,
+		float64(sess.User.ReadyAccountMoney)/100,
+		float64(sess.RefundableCents)/100)
+
+	dev, err := c.GetDeviceInfo(ctx, neptune.DeviceQuery{DevAddress: "12345678"})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(dev.Obj.DevName, dev.Obj.DevTypeID)
+}
+```
+
+## Configuration
+
+`neptune.New(openID, areaID, employeeID, opts...)` accepts:
+
+| Option | Purpose |
+| --- | --- |
+| `WithBaseURL` | Override the HTTP API root |
+| `WithSecureURL` | Override the HTTPS root |
+| `WithUploadURL` | Override the image upload endpoint |
+| `WithTextAdsURL` | Override the text advertisement endpoint |
+| `WithUserAgent` | Override the request User-Agent |
+| `WithHTTPClient` | Supply a custom `*http.Client` |
+| `WithTimeout` | Per-request timeout |
+
+## Modules
+
+| File | Coverage |
+| --- | --- |
+| `account.go` | Profile, area config, messages, phone binding, FAQ, fault reports, inbox |
+| `charging.go` | Device info, socket and car charging lifecycle, bills, power logs, door passwords |
+| `billing.go` | Recharges, refunds, wallet and card ledgers, invoice eligibility |
+| `cards.go` | Electronic cards, physical IC cards, SMS login |
+| `invoice.go` | Invoice headers, applications, history, details |
+| `nearby.go` | Nearby stations, service points, balances |
+| `upload.go` | Fault report image upload |
+| `ad.go` | JS-SDK signature, advertiser URLs, captcha image |
+| `session.go` | Home screen snapshot and credential bootstrap |
+
+## Endpoints
+
+Every endpoint used by the H5 client is wrapped: `getUserInfo`, `getAreaInfo`,
+`getMsgs`, `getRefundInfo`, `setNickname`, `setLanguage`, `setMsgTime`,
+`bdTel`, `getCMS`, `getHelpList`, `getReportType`, `faultReporting`,
+`faultReportingList`, `systemMessageList`, `read`, `getServiceTel`,
+`getDevaddress`, `getDeviceInfo`, `car/price`, `car/start`,
+`car/start_result`, `car/bill`, `car/power_billing`, `car/carstop`,
+`isChargeing`, `beginCharge`, `offCharge`, `selectBill`, `selectTewlog`,
+`getDoorOpenPd`, `ordersSubmit`, `ordersSubmitC`, `ordersSubmitCZJ`,
+`ordersSubmitEcuser`, `refund`, `getWxPayLog`, `getCardPayLog`,
+`getCardChargeLog`, `getChargeLog`, `searchEcuserPay`,
+`getChargeLogByInvoices`, `getCardPayLogByInvoices`,
+`getEcuserPayByInvoices`, `getEcuserList`, `getEcuserBuyList`,
+`getEcuserByUserId`, `bdcard`, `cardcz`, `getCardInfoByCZJ`,
+`getInvoicesLog`, `getInvoiceInfo`, `getInvoiceTitles`, `addInvoiceTitle`,
+`updateInvoiceTitle`, `addInvoice`, `getInvoiceDetailsByinvoiceid`,
+`resendEmailByinvoiceid`, `getStationList`, `getNearServiceList`,
+`uploadFile`, `wechat/scanQR`, `ffiaccount/getQHJUrl`,
+`ffiaccount/getTextAds`, `VerifyCodeServlet`.
+
+MIT licensed.

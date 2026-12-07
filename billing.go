@@ -138,3 +138,33 @@ func (c *Client) SearchEcuserPay(ctx context.Context, term int, userID string) (
 	}
 	return call[EcuserPayPage](ctx, c, "/wxn/searchEcuserPay", p)
 }
+
+// GetChargeLogByInvoices returns wallet charging rows eligible for invoicing.
+func (c *Client) GetChargeLogByInvoices(ctx context.Context, term int) (*Result[[]ChargeLog], error) {
+	cr := c.credentials()
+	return call[[]ChargeLog](ctx, c, "/wxn/getChargeLogByInvoices", params{
+		"areaid":     formatInt(cr.AreaID),
+		"employeeid": formatInt(cr.EmployeeID),
+		"term":       formatInt(int64(term)),
+	})
+}
+
+// GetCardPayLogByInvoices returns card recharge rows eligible for invoicing.
+func (c *Client) GetCardPayLogByInvoices(ctx context.Context, term int) (*Result[[]CardPayLog], error) {
+	cr := c.credentials()
+	return call[[]CardPayLog](ctx, c, "/wxn/getCardPayLogByInvoices", params{
+		"areaid":     formatInt(cr.AreaID),
+		"employeeid": formatInt(cr.EmployeeID),
+		"term":       formatInt(int64(term)),
+	})
+}
+
+// GetEcuserPayByInvoices returns electronic card rows eligible for invoicing.
+func (c *Client) GetEcuserPayByInvoices(ctx context.Context, term int) (*Result[[]EcuserPayRow], error) {
+	cr := c.credentials()
+	return call[[]EcuserPayRow](ctx, c, "/wxn/getEcuserPayByInvoices", params{
+		"areaid":     formatInt(cr.AreaID),
+		"employeeid": formatInt(cr.EmployeeID),
+		"term":       formatInt(int64(term)),
+	})
+}

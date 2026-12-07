@@ -514,14 +514,6 @@ type TextAd struct {
 	Raw     json.RawMessage `json:"-"`
 }
 
-// QRConfig is the JS-SDK signature from /wechat/scanQR.
-type QRConfig struct {
-	AppID     string `json:"appId"`
-	Timestamp int64  `json:"timestamp"`
-	NonceStr  string `json:"nonceStr"`
-	Signature string `json:"signature"`
-}
-
 // GMSPoint is a latitude/longitude pair used by nearby queries.
 type GMSPoint struct {
 	Latitude  float64

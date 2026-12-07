@@ -3,6 +3,7 @@
 package neptune
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -83,6 +84,8 @@ type Config struct {
 	HTTPClient *http.Client
 	// Timeout bounds each request when HTTPClient is nil.
 	Timeout time.Duration
+	// Jar keeps session cookies, which the SMS captcha flow requires.
+	Jar http.CookieJar
 }
 
 func (c *Config) setDefaults() {
@@ -106,10 +109,13 @@ func (c *Config) setDefaults() {
 		if timeout == 0 {
 			timeout = 20 * time.Second
 		}
-		c.HTTPClient = &http.Client{Timeout: timeout}
+		c.HTTPClient = &http.Client{Timeout: timeout, Jar: c.Jar}
 	}
 	if c.Timeout == 0 && c.HTTPClient != nil {
 		c.Timeout = 20 * time.Second
+	}
+	if c.Jar == nil {
+		c.Jar = newCookieJar()
 	}
 	c.BaseURL = strings.TrimRight(c.BaseURL, "/")
 	c.SecureURL = strings.TrimRight(c.SecureURL, "/")
@@ -247,20 +253,23 @@ func (c *Client) postForm(ctx context.Context, path string, p params) (*Envelope
 	return &env, nil
 }
 
-// postJSON posts a JSON object body to an absolute URL.
-func (c *Client) postJSON(ctx context.Context, u string, p params) ([]byte, int, error) {
+// get performs a GET with the configured headers.
+func (c *Client) get(ctx context.Context, u string) ([]byte, int, error) {
+	return c.getBytesWithAccept(ctx, u)
+}
+
+func (c *Client) getBytes(ctx context.Context, u string) ([]byte, int, error) {
+	return c.getBytesWithAccept(ctx, u)
+}
+
+func (c *Client) getBytesWithAccept(ctx context.Context, u string) ([]byte, int, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	payload, err := json.Marshal(p)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
 		return nil, 0, &APIError{Err: err}
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u, strings.NewReader(string(payload)))
-	if err != nil {
-		return nil, 0, &APIError{Err: err}
-	}
-	req.Header.Set("Content-Type", "application/json")
 	if c.cfg.UserAgent != "" {
 		req.Header.Set("User-Agent", c.cfg.UserAgent)
 	}
@@ -274,6 +283,31 @@ func (c *Client) postJSON(ctx context.Context, u string, p params) ([]byte, int,
 		return nil, resp.StatusCode, &APIError{StatusCode: resp.StatusCode, Err: err}
 	}
 	return body, resp.StatusCode, nil
+}
+
+// postBytes posts a body with an explicit content type to an absolute URL.
+func (c *Client) postBytes(ctx context.Context, u, contentType string, body []byte) ([]byte, int, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u, bytes.NewReader(body))
+	if err != nil {
+		return nil, 0, &APIError{Err: err}
+	}
+	req.Header.Set("Content-Type", contentType)
+	if c.cfg.UserAgent != "" {
+		req.Header.Set("User-Agent", c.cfg.UserAgent)
+	}
+	resp, err := c.cfg.HTTPClient.Do(req)
+	if err != nil {
+		return nil, 0, &APIError{Err: err}
+	}
+	defer resp.Body.Close()
+	respBody, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, resp.StatusCode, &APIError{StatusCode: resp.StatusCode, Err: err}
+	}
+	return respBody, resp.StatusCode, nil
 }
 
 // postFormAbsolute posts a form body to an absolute URL and returns the raw
@@ -290,27 +324,6 @@ func (c *Client) postFormAbsolute(ctx context.Context, absURL string, p params) 
 		form.Set(k, v)
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, absURL, strings.NewReader(form.Encode()))
-	if err != nil {
-		return nil, 0, &APIError{Err: err}
-	}
-	resp, err := c.do(req)
-	if err != nil {
-		return nil, 0, err
-	}
-	defer resp.Body.Close()
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, resp.StatusCode, &APIError{StatusCode: resp.StatusCode, Err: err}
-	}
-	return body, resp.StatusCode, nil
-}
-
-// postRaw posts a form-encoded body and returns the raw response bytes.
-func (c *Client) postRaw(ctx context.Context, base, path string, form url.Values) ([]byte, int, error) {
-	if ctx == nil {
-		ctx = context.Background()
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+path, strings.NewReader(form.Encode()))
 	if err != nil {
 		return nil, 0, &APIError{Err: err}
 	}
