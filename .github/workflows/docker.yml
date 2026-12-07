@@ -10,7 +10,8 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
+  # Publish as ghcr.io/<owner>/neptune-charge rather than the repository name.
+  IMAGE_NAME: ${{ github.repository_owner }}/neptune-charge
 
 jobs:
   test:

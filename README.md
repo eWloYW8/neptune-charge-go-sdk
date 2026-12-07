@@ -50,7 +50,7 @@ docker run -d --name neptune-charge \
   -p 8080:8080 \
   -v neptune-data:/data \
   -e NEPTUNE_DEFAULT_AREA_ID=6 \
-  ghcr.io/ewloyw8/neptune-charge-go-sdk:latest
+  ghcr.io/ewloyw8/neptune-charge:latest
 ```
 
 | Variable | Default | Purpose |
