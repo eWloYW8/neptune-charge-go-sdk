@@ -281,9 +281,9 @@ func (c *Client) SelectTewLog(ctx context.Context, devAddress, devPort, beginDat
 }
 
 // GetDoorOpenPasswords returns the cabinet door password for a charging order.
-func (c *Client) GetDoorOpenPasswords(ctx context.Context, devAddress, devPort, beginDate string) (*WriteResult, error) {
+func (c *Client) GetDoorOpenPasswords(ctx context.Context, devAddress, devPort, beginDate string) (*Result[string], error) {
 	cr := c.credentials()
-	return callWrite(ctx, c, "/wxn/getDoorOpenPd", params{
+	return call[string](ctx, c, "/wxn/getDoorOpenPd", params{
 		"areaid":     formatInt(cr.AreaID),
 		"employeeid": formatInt(cr.EmployeeID),
 		"devaddress": devAddress,
@@ -552,4 +552,102 @@ func (c *Client) StopChargingThenPoll(ctx context.Context, req OffChargeRequest,
 		}
 	}
 	return last, &ServiceError{Message: firstNonEmpty(last.Msg, "charging did not stop")}
+}
+
+// BeginChargeOptions is the derived set of charger options used by the payment
+// screen.
+type BeginChargeOptions struct {
+	// Modes lists the supported charging modes.
+	Modes []ChargingMode
+	// Amounts lists the selectable fixed amounts in yuan for dollar charging.
+	Amounts []float64
+	// Hours lists the selectable hour presets.
+	Hours []int
+	// FullStop reports whether a full-charge option exists.
+	FullStop bool
+}
+
+// ChargingMode is one billing mode of a charger.
+type ChargingMode string
+
+const (
+	// ModeHourlyRate charges per hour.
+	ModeHourlyRate ChargingMode = "hourlyRate"
+	// ModeDollarCharge charges a fixed amount.
+	ModeDollarCharge ChargingMode = "dollarCharge"
+	// ModeMeterage charges by metered energy.
+	ModeMeterage ChargingMode = "meterage"
+	// ModeMergeMeterage combines metered energy with a time cap.
+	ModeMergeMeterage ChargingMode = "mergeMeterage"
+	// ModeDiscount applies the discounted rate.
+	ModeDiscount ChargingMode = "discount"
+)
+
+// ChargingOptions derives the selectable modes and amounts from the device
+// configuration, following the payment screen logic.
+func (d DeviceInfo) ChargingOptions() BeginChargeOptions {
+	var opt BeginChargeOptions
+	if d.Measure != 1 && d.Measure != 2 {
+		if d.Yuan11 == 1 || d.Yuan5 == 1 {
+			opt.Modes = append(opt.Modes, ModeHourlyRate)
+		}
+		if d.Yuan1 == 1 || d.Yuan2 == 1 || d.Yuan3 == 1 || d.Yuan4 == 1 || d.Yuan6 == 1 || d.Yuan8 == 1 {
+			opt.Modes = append(opt.Modes, ModeDollarCharge)
+		}
+	}
+	if d.Measure == 1 {
+		opt.Modes = append(opt.Modes, ModeMeterage)
+	}
+	if d.Measure == 2 {
+		opt.Modes = append(opt.Modes, ModeMergeMeterage)
+	}
+	if d.Measure == 1 || d.Measure == 2 {
+		for _, pair := range []struct {
+			flag  float64
+			value float64
+		}{
+			{d.Yuan1, 1}, {d.Yuan2, 2}, {d.Yuan3, 3},
+			{d.Yuan4, 4}, {d.Yuan6, 6}, {d.Yuan8, 8},
+		} {
+			if pair.flag == 1 {
+				opt.Amounts = append(opt.Amounts, pair.value)
+			}
+		}
+	}
+	if d.Yuann == 1 {
+		opt.Modes = append(opt.Modes, ModeDiscount)
+	}
+	if len(opt.Modes) > 0 && opt.Modes[0] == ModeHourlyRate {
+		if d.Yuan5 == 1 {
+			opt.FullStop = true
+		}
+		if d.Yuan11 == 1 {
+			opt.Hours = []int{1, 2, 4, 6, 8, 10, 12}
+		}
+		return opt
+	}
+	if len(opt.Modes) > 0 && opt.Modes[0] == ModeDollarCharge {
+		var amounts []float64
+		for _, pair := range []struct {
+			flag  float64
+			value float64
+		}{
+			{d.Yuan1, 1}, {d.Yuan2, 2}, {d.Yuan3, 3},
+			{d.Yuan4, 4}, {d.Yuan6, 6}, {d.Yuan8, 8},
+		} {
+			if pair.flag == 1 {
+				amounts = append(amounts, pair.value)
+			}
+		}
+		opt.Amounts = amounts
+		opt.FullStop = true
+		return opt
+	}
+	if len(opt.Modes) > 0 && (opt.Modes[0] == ModeMeterage || opt.Modes[0] == ModeMergeMeterage) {
+		opt.FullStop = d.Yuan5 == 1
+		if d.Yuan11 == 1 {
+			opt.Hours = []int{1, 2, 4, 6, 8, 10, 12}
+		}
+	}
+	return opt
 }
