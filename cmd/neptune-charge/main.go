@@ -24,6 +24,7 @@ type serverConfig struct {
 	AreaID          int64
 	SessionTTL      time.Duration
 	UpstreamTimeout time.Duration
+	Addr            string
 }
 
 func loadConfig() serverConfig {
@@ -35,7 +36,9 @@ func loadConfig() serverConfig {
 		AreaID:          6,
 		SessionTTL:      72 * time.Hour,
 		UpstreamTimeout: 30 * time.Second,
+		Addr:            envOr("NEPTUNE_ADDR", ":8080"),
 	}
+	flag.StringVar(&cfg.Addr, "addr", cfg.Addr, "listen address")
 	flag.StringVar(&cfg.BaseURL, "base-url", cfg.BaseURL, "HTTP API root")
 	flag.StringVar(&cfg.SecureURL, "secure-url", cfg.SecureURL, "HTTPS API root")
 	flag.StringVar(&cfg.UploadURL, "upload-url", cfg.UploadURL, "image upload endpoint")
@@ -52,7 +55,6 @@ func envOr(key, def string) string {
 }
 
 func main() {
-	addr := envOr("NEPTUNE_ADDR", ":8080")
 	cfg := loadConfig()
 
 	a := &app{
@@ -72,13 +74,13 @@ func main() {
 	mux.Handle("GET /", spaHandler(dist))
 
 	srv := &http.Server{
-		Addr:         addr,
+		Addr:         cfg.Addr,
 		Handler:      logRequest(mux),
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 120 * time.Second,
 		IdleTimeout:  120 * time.Second,
 	}
-	log.Printf("neptune-charge listening on %s", addr)
+	log.Printf("neptune-charge listening on %s", cfg.Addr)
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatal(err)
 	}
