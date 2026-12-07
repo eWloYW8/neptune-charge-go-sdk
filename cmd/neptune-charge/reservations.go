@@ -400,3 +400,10 @@ func (a *app) runReservationWorker() {
 		}
 	}
 }
+
+// count returns the number of stored reservations.
+func (s *reservationStore) count() int {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return len(s.items)
+}

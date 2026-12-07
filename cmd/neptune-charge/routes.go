@@ -7,6 +7,7 @@ import (
 )
 
 func (a *app) routes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /healthz", a.handleHealth)
 	mux.HandleFunc("POST /api/login", a.handleLogin)
 	mux.HandleFunc("POST /api/logout", a.handleLogout)
 	mux.HandleFunc("GET /api/session", a.handleSession)

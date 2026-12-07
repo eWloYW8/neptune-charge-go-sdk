@@ -39,6 +39,37 @@ browser never stores the openId. Pages: home and charging, orders, wallet,
 cards, invoices, messages, faults, help, nearby stations with browser
 geolocation.
 
+## Docker
+
+The image is built from a multi-stage Dockerfile (pnpm frontend, Go binary with
+embedded assets, Alpine runtime running as a non-root user) and published to
+GitHub Container Registry by `.github/workflows/docker.yml`.
+
+```sh
+docker run -d --name neptune-charge \
+  -p 8080:8080 \
+  -v neptune-data:/data \
+  -e NEPTUNE_DEFAULT_AREA_ID=6 \
+  ghcr.io/ewloyw8/neptune-charge-go-sdk:latest
+```
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `NEPTUNE_ADDR` | `:8080` | listen address |
+| `NEPTUNE_RESERVATIONS` | `/data/reservations.json` | reservation persistence |
+| `NEPTUNE_BASE_URL` / `NEPTUNE_SECURE_URL` | upstream defaults | API roots |
+| `NEPTUNE_UPLOAD_URL` / `NEPTUNE_TEXTADS_URL` | upstream defaults | image and ad hosts |
+| `TZ` | `Asia/Shanghai` | timezone for scheduled charging |
+
+`GET /healthz` reports liveness and the build version; the image declares a
+`HEALTHCHECK` against it. Mount a volume at `/data` to keep scheduled charging
+reservations across container restarts.
+
+Registry tags: branch name, `pr-<n>`, `sha-<short>`, `latest` on the default
+branch, and `v*` tags produce semantic versions.
+
+The workflow builds `linux/amd64` and `linux/arm64`.
+
 ## Quick start
 
 ```go

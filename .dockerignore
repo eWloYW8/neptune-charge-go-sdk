@@ -1,0 +1,12 @@
+.git
+.gitignore
+.github
+neptune-charge
+ncp
+neptune-reservations.json
+*.log
+
+# Build output and dependencies are produced inside the image.
+cmd/neptune-charge/web/node_modules
+cmd/neptune-charge/web/dist
+cmd/neptune-charge/web/tsconfig.tsbuildinfo
