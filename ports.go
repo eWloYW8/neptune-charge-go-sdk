@@ -131,3 +131,22 @@ func (c *Client) FreePorts(ctx context.Context, devAddress string) ([]Port, erro
 	}
 	return free, nil
 }
+
+// IsCabinet reports whether a socket belongs to a cabinet device. The payment
+// screen treats sockets 1..3, 1..4 and 1..6 as cabinet slots on device types
+// 9, 13 and 12 respectively.
+func (d DeviceInfo) IsCabinet(socketNumber string) bool {
+	n, err := strconv.Atoi(socketNumber)
+	if err != nil {
+		return false
+	}
+	switch d.DevTypeID {
+	case 9:
+		return n <= 3
+	case 13:
+		return n <= 4
+	case 12:
+		return n <= 6
+	}
+	return false
+}

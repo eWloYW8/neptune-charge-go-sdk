@@ -387,3 +387,22 @@ func (c *Client) StartChargingThenPoll(ctx context.Context, req BeginChargeReque
 	}
 	return nil, &ServiceError{Message: "charging did not start within the attempt budget"}
 }
+
+// BeginChargeFromPayment builds a BeginChargeRequest from the payment screen
+// data. It fills the wallet balance as beforemoney, the cabinet edtType flag
+// and the safe-charge fields the same way the H5 client does.
+func (c *Client) BeginChargeFromPayment(ctx context.Context, dev DeviceInfo, port string, req BeginChargeRequest) (*Result[string], error) {
+	user, err := c.GetUserInfo(ctx)
+	if err != nil {
+		return nil, err
+	}
+	req.DevAddress = dev.DevAddress
+	req.Port = port
+	req.BeforeMoney = float64(user.Obj.ReadyAccountMoney)
+	req.DevTypeID = int(dev.DevTypeID)
+	req.SafeCharge = dev.SafeCharge
+	if dev.IsCabinet(port) {
+		req.EdtType = 11
+	}
+	return c.BeginCharge(ctx, req)
+}
