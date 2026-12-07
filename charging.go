@@ -415,3 +415,70 @@ func (c *Client) BeginChargeFromPayment(ctx context.Context, dev DeviceInfo, por
 	}
 	return c.BeginCharge(ctx, req)
 }
+
+// EndReasonCode returns the stable label key for the reason a charging
+// session ended, following the order detail screen mapping. ok is false when
+// the server sent a code the client does not describe.
+func (l ChargeLog) EndReasonCode() (code string, ok bool) {
+	switch l.EndType {
+	case 0:
+		return "endReason0", true // unknown
+	case 1:
+		return "endReason1", true // device number mismatch
+	case 2:
+		return "endReason2", true // gun already charging
+	case 3:
+		return "endReason3", true // equipment failure
+	case 4, 50:
+		return "endReason4", true // device offline
+	case 5:
+		return "endReason5", true // no gun inserted
+	case 10:
+		return "endReason6", true // platform shutdown
+	case 11:
+		return "endReason7", true // pile start no response
+	case 41:
+		return "endReason8", true // bluetooth charging
+	case 64:
+		return "endReason9", true // active stop
+	case 65:
+		return "endReason10", true // full
+	case 66:
+		return "endReason11", true // out of battery
+	case 67:
+		return "endReason12", true // out of money
+	case 68:
+		return "endReason13", true // out of minutes
+	case 69:
+		return "endReason14", true // card swipe stop
+	case 107:
+		return "endReason15", true // gun pulled
+	case 109:
+		return "endReason16", true // meter communication interrupted
+	case 110:
+		return "endReason17", true // insufficient balance
+	case 114:
+		return "endReason18", true // emergency stop
+	case 121:
+		return "endReason19", true // abnormal voltage
+	case 122:
+		return "endReason20", true // abnormal current
+	case 131, -125:
+		return "endReason21", true // pile outage
+	case 116:
+		return "endReason22", true // abnormal temperature
+	case 144:
+		return "endReason23", true // unknown reason
+	case 160:
+		return "endReason24", true // smoke alarm
+	case 161:
+		return "endReason25", true // equipment leakage
+	case 119:
+		return "endReason26", true // gun not inserted properly
+	case -126:
+		return "endReason27", true // vehicle charging prohibited
+	case 48:
+		return "endReason28", true // pile does not respond
+	}
+	return "", false
+}
