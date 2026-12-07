@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { api } from './api'
+import { api, ApiError } from './api'
+import { clearCredentials, loadCredentials, saveCredentials } from './storage'
 import type { SessionSnapshot, SessionState } from './types'
 
 interface ToastItem {
@@ -62,6 +63,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (openId: string, areaId: number) => {
       await api.post('/api/login', { openId, areaId })
+      saveCredentials({ openId, areaId })
       await refreshSession()
       await refreshSnapshot()
     },
@@ -69,19 +71,37 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
 
   const logout = useCallback(async () => {
-    await api.post('/api/logout')
+    try {
+      await api.post('/api/logout')
+    } finally {
+      clearCredentials()
+    }
     setSnapshot(null)
     await refreshSession()
   }, [refreshSession])
 
   useEffect(() => {
-    refreshSession()
-      .then((s) => {
-        if (s.authenticated) return refreshSnapshot()
-        return undefined
-      })
-      .catch(() => undefined)
-      .finally(() => setLoading(false))
+    const bootstrap = async () => {
+      // Prefer the stored credentials: sign in again silently so a restart of
+      // the server or an expired cookie does not send the user back to login.
+      const stored = loadCredentials()
+      try {
+        if (stored) {
+          await api.post('/api/login', { openId: stored.openId, areaId: stored.areaId })
+        }
+        const state = await refreshSession()
+        if (state.authenticated) await refreshSnapshot()
+      } catch (err) {
+        // Only discard credentials the server actually rejected. A network or
+        // upstream failure must not silently log the user out.
+        const rejected = err instanceof ApiError && (err.status === 400 || err.status === 401)
+        if (stored && rejected) clearCredentials()
+        setSession({ authenticated: false, defaultAreaId: stored?.areaId ?? 6 })
+      } finally {
+        setLoading(false)
+      }
+    }
+    bootstrap()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

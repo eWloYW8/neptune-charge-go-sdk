@@ -2,11 +2,13 @@ import { useState } from 'react'
 import { useApp } from '../state'
 import { ApiError } from '../api'
 import { Field } from './ui'
+import { loadCredentials } from '../storage'
 
 export function Login() {
   const { login, session } = useApp()
-  const [openId, setOpenId] = useState('')
-  const [areaId, setAreaId] = useState(String(session?.defaultAreaId ?? 6))
+  const stored = loadCredentials()
+  const [openId, setOpenId] = useState(stored?.openId ?? '')
+  const [areaId, setAreaId] = useState(String(session?.defaultAreaId ?? stored?.areaId ?? 6))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
