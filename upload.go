@@ -3,7 +3,6 @@ package neptune
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
 	"io"
 	"mime/multipart"
@@ -12,26 +11,31 @@ import (
 	"path/filepath"
 )
 
-// UploadImage uploads one local image file to the fault reporting image host
-// and returns its public URL.
-func (c *Client) UploadImage(ctx context.Context, path string) (string, error) {
+// UploadedImage is one file accepted by /wxn/uploadFile. The server stores it
+// under the returned name; the web client submits that name as imgurl.
+type UploadedImage struct {
+	Name string `json:"-"`
+}
+
+// UploadImage uploads one local image file and returns its stored name.
+func (c *Client) UploadImage(ctx context.Context, path string) (UploadedImage, error) {
 	f, err := os.Open(path)
 	if err != nil {
-		return "", err
+		return UploadedImage{}, err
 	}
 	defer f.Close()
-	urls, err := c.uploadFiles(ctx, []namedReader{{name: filepath.Base(path), r: f}})
+	names, err := c.uploadFiles(ctx, []namedReader{{name: filepath.Base(path), r: f}})
 	if err != nil {
-		return "", err
+		return UploadedImage{}, err
 	}
-	if len(urls) == 0 {
-		return "", ErrEmptyResponse
+	if len(names) == 0 {
+		return UploadedImage{}, ErrEmptyResponse
 	}
-	return urls[0], nil
+	return UploadedImage{Name: names[0]}, nil
 }
 
 // UploadImages uploads several local image files in one multipart request.
-func (c *Client) UploadImages(ctx context.Context, paths []string) ([]string, error) {
+func (c *Client) UploadImages(ctx context.Context, paths []string) ([]UploadedImage, error) {
 	var readers []namedReader
 	for _, p := range paths {
 		f, err := os.Open(p)
@@ -41,19 +45,27 @@ func (c *Client) UploadImages(ctx context.Context, paths []string) ([]string, er
 		defer f.Close()
 		readers = append(readers, namedReader{name: filepath.Base(p), r: f})
 	}
-	return c.uploadFiles(ctx, readers)
+	names, err := c.uploadFiles(ctx, readers)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]UploadedImage, len(names))
+	for i, n := range names {
+		out[i] = UploadedImage{Name: n}
+	}
+	return out, nil
 }
 
-// UploadImageBytes uploads an in-memory image.
-func (c *Client) UploadImageBytes(ctx context.Context, filename string, data []byte) (string, error) {
-	urls, err := c.uploadFiles(ctx, []namedReader{{name: filename, r: bytes.NewReader(data)}})
+// UploadImageBytes uploads an in-memory image and returns its stored name.
+func (c *Client) UploadImageBytes(ctx context.Context, filename string, data []byte) (UploadedImage, error) {
+	names, err := c.uploadFiles(ctx, []namedReader{{name: filename, r: bytes.NewReader(data)}})
 	if err != nil {
-		return "", err
+		return UploadedImage{}, err
 	}
-	if len(urls) == 0 {
-		return "", ErrEmptyResponse
+	if len(names) == 0 {
+		return UploadedImage{}, ErrEmptyResponse
 	}
-	return urls[0], nil
+	return UploadedImage{Name: names[0]}, nil
 }
 
 type namedReader struct {
@@ -96,32 +108,37 @@ func (c *Client) uploadFiles(ctx context.Context, files []namedReader) ([]string
 	if err != nil {
 		return nil, &APIError{StatusCode: resp.StatusCode, Err: err}
 	}
-	var env struct {
-		Success bool                       `json:"success"`
-		Msg     string                     `json:"msg"`
-		Obj     map[string]json.RawMessage `json:"obj"`
-	}
-	if err := json.Unmarshal(body, &env); err != nil {
+	var env Envelope
+	if err := decodeJSON(body, &env); err != nil {
 		return nil, &APIError{StatusCode: resp.StatusCode, Body: string(body), Err: err}
 	}
-	var urls []string
-	for _, v := range env.Obj {
-		var s string
-		if err := json.Unmarshal(v, &s); err == nil {
-			urls = append(urls, s)
-			continue
-		}
-		var nested struct {
-			URL string `json:"url"`
-		}
-		if err := json.Unmarshal(v, &nested); err == nil && nested.URL != "" {
-			urls = append(urls, nested.URL)
-			continue
-		}
-		urls = append(urls, string(v))
+	names, err := decodeNames(env.Obj)
+	if err != nil {
+		return nil, &APIError{StatusCode: resp.StatusCode, Body: string(env.Obj), Err: err}
 	}
-	if !env.Success && len(urls) == 0 {
-		return nil, &APIError{StatusCode: resp.StatusCode, Body: fmt.Sprintf("%s: %s", env.Msg, string(body))}
+	if !env.Success && len(names) == 0 {
+		return nil, &ServiceError{Message: firstNonEmpty(env.Msg, "upload failed")}
 	}
-	return urls, nil
+	return names, nil
 }
+
+func decodeNames(raw []byte) ([]string, error) {
+	if len(raw) == 0 || string(raw) == "null" {
+		return nil, nil
+	}
+	var fields map[string]string
+	if err := decodeJSON(raw, &fields); err != nil {
+		return nil, err
+	}
+	names := make([]string, 0, len(fields))
+	for _, v := range fields {
+		names = append(names, v)
+	}
+	return names, nil
+}
+
+// ImageRef renders the reference the web client submits in the imgurl field.
+func (u UploadedImage) ImageRef() string { return u.Name }
+
+// String implements fmt.Stringer.
+func (u UploadedImage) String() string { return fmt.Sprintf("%s", u.Name) }
