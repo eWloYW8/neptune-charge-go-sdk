@@ -7,6 +7,7 @@ import { CarCharging } from './pages/CarCharging'
 import { ChargingDetail } from './pages/ChargingDetail'
 import { Orders } from './pages/Orders'
 import { OrderDetail } from './pages/OrderDetail'
+import { Reservations } from './pages/Reservations'
 import { Wallet, Refund } from './pages/Wallet'
 import { Cards, CardRecharge } from './pages/Cards'
 import { Invoices, InvoiceTitles } from './pages/Invoices'
@@ -27,6 +28,7 @@ export function App() {
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="device" element={<DevicePage />} />
+        <Route path="reservations" element={<Reservations />} />
         <Route path="charge" element={<Charge />} />
         <Route path="car" element={<CarCharging />} />
         <Route path="charging/:beginDate" element={<ChargingDetail />} />

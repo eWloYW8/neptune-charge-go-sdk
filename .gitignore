@@ -3,3 +3,4 @@
 cmd/neptune-charge/web/node_modules
 cmd/neptune-charge/web/dist
 cmd/neptune-charge/web/tsconfig.tsbuildinfo
+/neptune-reservations.json

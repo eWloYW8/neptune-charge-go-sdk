@@ -92,6 +92,10 @@ export function Me() {
             <div className="grow">语言</div>
             <span className="small muted">{user?.language === 2 ? 'English' : '中文'}</span>
           </Link>
+          <Link className="list-item" to="/reservations">
+            <div className="grow">我的预约</div>
+            <span className="small muted">管理</span>
+          </Link>
           <Link className="list-item" to="/wallet/cards">
             <div className="grow">卡包</div>
             <span className="small muted">{snapshot?.cards?.length ?? 0} 张</span>

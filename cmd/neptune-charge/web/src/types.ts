@@ -482,3 +482,27 @@ export interface SessionState {
   defaultAreaId: number
   user?: UserInfo
 }
+
+export type ReservationState = 'pending' | 'running' | 'done' | 'cancelled' | 'failed'
+
+export interface Reservation {
+  id: string
+  openId: string
+  areaId: number
+  employeeId: number
+  devAddress: string
+  devName: string
+  port: string
+  mode: string
+  money: number
+  hours: number
+  fullStop: boolean
+  payType: number
+  cardUserId: string
+  safeOpen: number
+  scheduledAt: string
+  state: ReservationState
+  message: string
+  sessionBegin: string
+  createdAt: string
+}

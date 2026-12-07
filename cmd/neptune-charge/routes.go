@@ -77,6 +77,11 @@ func (a *app) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/nearby/stations", a.withSession(a.handleStations))
 	mux.HandleFunc("GET /api/nearby/services", a.withSession(a.handleNearbyServices))
 
+	mux.HandleFunc("POST /api/reservations", a.withSession(a.handleCreateReservation))
+	mux.HandleFunc("GET /api/reservations", a.withSession(a.handleListReservations))
+	mux.HandleFunc("POST /api/reservations/cancel", a.withSession(a.handleCancelReservation))
+	mux.HandleFunc("POST /api/reservations/delete", a.withSession(a.handleDeleteReservation))
+
 	mux.HandleFunc("GET /api/captcha", a.handleCaptcha)
 	mux.HandleFunc("POST /api/phone/sms", a.withSession(a.handleSendSMS))
 	mux.HandleFunc("POST /api/phone/bind", a.withSession(a.handleBindPhone))

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -396,12 +397,23 @@ func (c *Client) StartChargingThenPoll(ctx context.Context, req BeginChargeReque
 		if res.Success {
 			return res, nil
 		}
+		// The pile answers "设备无响应，请稍后再试！" while it is still
+		// processing the previous request. The web client keeps polling in
+		// that case rather than treating it as a failure.
+		if isDeviceBusy(res.Msg) {
+			continue
+		}
 		if res.Obj == "" {
 			return res, &ServiceError{Message: firstNonEmpty(res.Msg, "charging did not start")}
 		}
 		msgFlag = res.Obj
 	}
 	return nil, &ServiceError{Message: "charging did not start within the attempt budget"}
+}
+
+// isDeviceBusy reports the transient message the pile returns while it is busy.
+func isDeviceBusy(msg string) bool {
+	return strings.Contains(msg, "设备无响应")
 }
 
 // BeginChargeFromPayment builds a BeginChargeRequest from the payment screen

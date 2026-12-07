@@ -6,6 +6,7 @@ import { Badge, Empty, Field, Loading } from '../components/ui'
 import { useApi } from '../hooks'
 import type { CardView, ChargingOptions, DeviceInfo } from '../types'
 import { PortGrid } from '../components/ui'
+import { ScheduleReservation } from './Reservations'
 
 interface ChecksResponse {
   success: boolean
@@ -70,6 +71,7 @@ export function Charge() {
   const [safeOpen, setSafeOpen] = useState(0)
   const [busy, setBusy] = useState(false)
   const [showPorts, setShowPorts] = useState(false)
+  const [showSchedule, setShowSchedule] = useState(false)
 
   const checks = useApi<ChecksResponse>(
     devAddress ? `/api/charging/checks?devAddress=${encodeURIComponent(devAddress)}` : null,
@@ -343,10 +345,32 @@ export function Charge() {
       >
         {busy ? '启动中…' : payType === 3 ? '微信支付并启动' : '开始充电'}
       </button>
+      <button
+        className="btn block"
+        disabled={!port || payable <= 0}
+        onClick={() => setShowSchedule(true)}
+      >
+        预约充电
+      </button>
 
       <p className="small muted" style={{ textAlign: 'center' }}>
         当前页面仅支持余额与电子卡支付；微信支付需在微信内完成。
       </p>
+
+      {showSchedule && device && (
+        <ScheduleReservation
+          devAddress={device.devaddress}
+          port={port}
+          mode={mode}
+          money={amount ?? 0}
+          hours={hours ?? 0}
+          fullStop={fullStop}
+          payType={payType}
+          cardUserId={payType === 2 ? cardId : ''}
+          safeOpen={safeOpen}
+          onClose={() => setShowSchedule(false)}
+        />
+      )}
     </>
   )
 }

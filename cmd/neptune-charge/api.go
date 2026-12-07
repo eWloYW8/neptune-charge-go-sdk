@@ -17,6 +17,7 @@ const sessionCookie = "neptune_session"
 
 type app struct {
 	store   *sessionStore
+	resv    *reservationStore
 	cfg     serverConfig
 	timeout int
 }

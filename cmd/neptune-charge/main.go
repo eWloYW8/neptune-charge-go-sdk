@@ -25,6 +25,7 @@ type serverConfig struct {
 	SessionTTL      time.Duration
 	UpstreamTimeout time.Duration
 	Addr            string
+	ReservationFile string
 }
 
 func loadConfig() serverConfig {
@@ -37,12 +38,14 @@ func loadConfig() serverConfig {
 		SessionTTL:      72 * time.Hour,
 		UpstreamTimeout: 30 * time.Second,
 		Addr:            envOr("NEPTUNE_ADDR", ":8080"),
+		ReservationFile: envOr("NEPTUNE_RESERVATIONS", "neptune-reservations.json"),
 	}
 	flag.StringVar(&cfg.Addr, "addr", cfg.Addr, "listen address")
 	flag.StringVar(&cfg.BaseURL, "base-url", cfg.BaseURL, "HTTP API root")
 	flag.StringVar(&cfg.SecureURL, "secure-url", cfg.SecureURL, "HTTPS API root")
 	flag.StringVar(&cfg.UploadURL, "upload-url", cfg.UploadURL, "image upload endpoint")
 	flag.Int64Var(&cfg.AreaID, "default-area-id", cfg.AreaID, "default areaId for login")
+	flag.StringVar(&cfg.ReservationFile, "reservations", cfg.ReservationFile, "reservation persistence file")
 	flag.Parse()
 	return cfg
 }
@@ -59,10 +62,12 @@ func main() {
 
 	a := &app{
 		store:   newSessionStore(cfg.SessionTTL),
+		resv:    newReservationStore(cfg.ReservationFile),
 		cfg:     cfg,
 		timeout: int(cfg.UpstreamTimeout / time.Second),
 	}
 	a.startSweeper()
+	go a.runReservationWorker()
 
 	mux := http.NewServeMux()
 	a.routes(mux)

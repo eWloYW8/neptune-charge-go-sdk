@@ -115,6 +115,10 @@ export function Home() {
           <span className="glyph">🔔</span>
           消息{unread > 0 ? ` (${unread})` : ''}
         </Link>
+        <Link className="tile" to="/reservations">
+          <span className="glyph">⏰</span>
+          预约
+        </Link>
         <Link className="tile" to="/faults">
           <span className="glyph">🛠️</span>
           报障
