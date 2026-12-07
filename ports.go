@@ -54,7 +54,7 @@ type Port struct {
 // same rules as the socket selection screen.
 func (d DeviceInfo) Ports() []Port {
 	states := []byte(d.PortStatur)
-	if n, err := strconv.Atoi(d.PortSize); err == nil && n > 0 && n <= len(states) {
+	if n := int(d.PortSize); n > 0 && n <= len(states) {
 		states = states[:n]
 	}
 	out := make([]Port, 0, len(states))
