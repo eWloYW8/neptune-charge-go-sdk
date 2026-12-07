@@ -4,13 +4,13 @@ import (
 	"context"
 )
 
-// ListInvoices returns the invoicing history for a lookback term in months.
-func (c *Client) ListInvoices(ctx context.Context, term int) (*Result[[]InvoiceLog], error) {
+// ListInvoices returns the invoicing history for a year, e.g. "2026".
+func (c *Client) ListInvoices(ctx context.Context, term string) (*Result[[]InvoiceLog], error) {
 	cr := c.credentials()
 	return call[[]InvoiceLog](ctx, c, "/wxn/getInvoicesLog", params{
 		"areaid":     formatInt(cr.AreaID),
 		"employeeid": formatInt(cr.EmployeeID),
-		"term":       formatInt(int64(term)),
+		"term":       term,
 	})
 }
 
