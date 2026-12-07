@@ -489,3 +489,67 @@ func (l ChargeLog) EndReasonCode() (code string, ok bool) {
 	}
 	return fmt.Sprintf("%d", l.EndType), false
 }
+
+// OffChargePollOptions controls the stop-charging retry loop.
+type OffChargePollOptions struct {
+	// Interval defaults to 8 seconds, or 15 seconds for cabinets.
+	Interval time.Duration
+	// Cabinet selects the cabinet interval and retry budget.
+	Cabinet bool
+	// MaxAttempts defaults to 10, matching the web client's counter check.
+	MaxAttempts int
+	// OnAttempt is called with the running attempt count.
+	OnAttempt func(count int, res *WriteResult)
+}
+
+// StopChargingThenPoll stops a session and retries with the returned handle the
+// way the charging screen does. It returns the write result of the attempt that
+// succeeded, or the last result when the budget runs out.
+func (c *Client) StopChargingThenPoll(ctx context.Context, req OffChargeRequest, opts OffChargePollOptions) (*WriteResult, error) {
+	first, err := c.OffCharge(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	if opts.OnAttempt != nil {
+		opts.OnAttempt(req.Count, first)
+	}
+	if first.Success {
+		return first, nil
+	}
+	interval := opts.Interval
+	if interval <= 0 {
+		if opts.Cabinet {
+			interval = 15 * time.Second
+		} else {
+			interval = 8 * time.Second
+		}
+	}
+	maxAttempts := opts.MaxAttempts
+	if maxAttempts <= 0 {
+		maxAttempts = 10
+	}
+	handle := string(first.Obj)
+	last := first
+	count := req.Count
+	for attempt := 2; attempt <= maxAttempts; attempt++ {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(interval):
+		}
+		count++
+		req.Count = count
+		req.MsgFlag = handle
+		last, err = c.OffCharge(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		if opts.OnAttempt != nil {
+			opts.OnAttempt(count, last)
+		}
+		if last.Success {
+			return last, nil
+		}
+	}
+	return last, &ServiceError{Message: firstNonEmpty(last.Msg, "charging did not stop")}
+}
