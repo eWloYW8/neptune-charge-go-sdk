@@ -234,13 +234,16 @@ type OffChargeRequest struct {
 	BeforeMoney int64
 	EdtType     int
 	Count       int
+	// MsgFlag carries the server handle returned when the first close attempt
+	// failed, matching the retry the web client performs.
+	MsgFlag string
 }
 
 // OffCharge stops the current charging session. BeforeMoney is the wallet
 // balance in cents.
 func (c *Client) OffCharge(ctx context.Context, req OffChargeRequest) (*WriteResult, error) {
 	cr := c.credentials()
-	return callWrite(ctx, c, "/wxn/offCharge", params{
+	p := params{
 		"devaddress":  req.DevAddress,
 		"port":        req.Port,
 		"openId":      firstNonEmpty(req.OpenID, cr.OpenID),
@@ -248,7 +251,11 @@ func (c *Client) OffCharge(ctx context.Context, req OffChargeRequest) (*WriteRes
 		"beforemoney": formatInt(req.BeforeMoney),
 		"edtType":     formatInt(int64(req.EdtType)),
 		"count":       formatInt(int64(req.Count)),
-	})
+	}
+	if req.MsgFlag != "" {
+		p.set("msgflag", req.MsgFlag)
+	}
+	return callWrite(ctx, c, "/wxn/offCharge", p)
 }
 
 // SelectBill returns the bill for a socket between begindt and now. beginDate
