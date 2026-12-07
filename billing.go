@@ -163,3 +163,45 @@ func (c *Client) GetEcuserPayByInvoices(ctx context.Context, term string) (*Resu
 		"term":       term,
 	})
 }
+
+// OrderCategory is the order list tab a charging log row belongs to.
+type OrderCategory int
+
+const (
+	// OrderCategoryEBike is a socket-based e-bike session.
+	OrderCategoryEBike OrderCategory = iota
+	// OrderCategoryCar is a new-energy car session.
+	OrderCategoryCar
+	// OrderCategoryCabinet is a cabinet session that still holds the plug.
+	OrderCategoryCabinet
+)
+
+// Category reproduces the web client's order list filters.
+func (l ChargeLog) Category() OrderCategory {
+	switch {
+	case l.StorageState > 0:
+		return OrderCategoryCabinet
+	case l.HasCarSerial():
+		return OrderCategoryCar
+	default:
+		return OrderCategoryEBike
+	}
+}
+
+// IsBalancePaid reports whether the session was paid from the wallet balance.
+func (l ChargeLog) IsBalancePaid() bool { return l.PayType != 2 && l.PayType != 3 }
+
+// IsWeChatPaid reports whether the session was paid through WeChat.
+func (l ChargeLog) IsWeChatPaid() bool { return l.PayType == 3 }
+
+// IsCardPaid reports whether the session was paid with an electronic card.
+func (l ChargeLog) IsCardPaid() bool { return l.PayType == 2 }
+
+// AmountYuan returns the amount charged for the session, including any storage
+// fee, in yuan.
+func (l ChargeLog) AmountYuan() float64 {
+	if l.StorageFee != nil {
+		return (l.ConsumeMoney + *l.StorageFee) / 100
+	}
+	return l.ConsumeMoney / 100
+}
